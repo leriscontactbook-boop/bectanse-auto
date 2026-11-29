@@ -8,6 +8,11 @@
     "startCommand": "sh -c 'python -m trading_journal.migrate && python campaign_release.py && exec gunicorn app:app --bind 0.0.0.0:${PORT:-8080} --workers 1 --threads 8 --worker-class gthread --keep-alive 10 --timeout 180'",
     "healthcheckPath": "/health",
     "restartPolicyType": "ALWAYS",
-    "restartPolicyMaxRetries": 10
+    "restartPolicyMaxRetries": 10,
+    "preDeployCommand": [
+      "python tests/campaign/test_campaign.py",
+      "python tests/campaign/test_legacy.py",
+      "python tests/campaign/test_mail_worker.py"
+    ]
   }
 }

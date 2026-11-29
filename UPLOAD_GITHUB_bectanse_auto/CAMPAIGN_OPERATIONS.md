@@ -23,3 +23,5 @@ La recherche et les filtres sont appliqués en base ; dossiers et candidats disp
 Le dépôt contient la photographie du code et des médias déjà déployés, puis les corrections de campagne. `campaign_release.py` applique les migrations additives et synchronise les scripts/styles de présentation versionnés vers le volume média sans supprimer les médias. Les scripts de modification de source sur volume ne font plus partie de la commande de démarrage. Railway et Docker exécutent la même commande.
 
 Après livraison : `/health` doit répondre 200 avec scheduler actif ; contrôler `/accesgratuit`, le formulaire mobile, le téléphone et les tests isolés. Surveiller les files et la latence avant d’augmenter le budget publicitaire. Aucun volume de trafic cible n’a été communiqué ; ne pas assimiler la validation fonctionnelle à une capacité illimitée.
+
+Les trois suites isolées sont exécutées automatiquement avant chaque livraison Railway. Un échec bloque la mise en ligne. Les tests de charge limités restent manuels.
