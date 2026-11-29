@@ -1,0 +1,5 @@
+:HL["/_next/static/css/f367c61926698eb4.css","style"]
+:HL["/_next/static/css/1d314794c49f4178.css","style"]
+:HL["https://use.typekit.net/pna4hdy.css","style"]
+:HL["/branding/bectanse.png","image"]
+0:{"tree":{"name":"","param":null,"prefetchHints":16,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":0,"slots":null}}},"staleTime":300,"buildId":"mBM0ScBRnTBKwtVlTdKqI"}
