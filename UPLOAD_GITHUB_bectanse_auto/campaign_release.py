@@ -5,6 +5,8 @@ import shutil
 os.environ['BECTANSE_SKIP_STARTUP']='1'
 os.environ['MARKET_AGENT_RUN_ON_STARTUP']='false'
 import app
+if not app.init_db():
+    raise RuntimeError('Database migration failed before release')
 from campaign_signup import ensure_schema
 c=app.get_conn()
 try:

@@ -25,3 +25,13 @@ Le dépôt contient la photographie du code et des médias déjà déployés, pu
 Après livraison : `/health` doit répondre 200 avec scheduler actif ; contrôler `/accesgratuit`, le formulaire mobile, le téléphone et les tests isolés. Surveiller les files et la latence avant d’augmenter le budget publicitaire. Aucun volume de trafic cible n’a été communiqué ; ne pas assimiler la validation fonctionnelle à une capacité illimitée.
 
 Les trois suites isolées sont exécutées automatiquement avant chaque livraison Railway. Un échec bloque la mise en ligne. Les tests de charge limités restent manuels.
+
+## Continuité des mises à jour et liens de reprise
+
+Le service public utilise `BECTANSE_SERVICE_ROLE=web` et ne monte plus de volume. `deployment_start.py` lance uniquement HTTP ; les migrations et les contrôles sont effectués avant la bascule. Railway attend `/health`, conserve l’ancienne version 30 secondes et accorde 180 secondes aux requêtes en cours. Les sessions et signatures conservent leur clé existante.
+
+`bectanse-runtime`, sur le réseau privé, conserve le volume, les médias et les tâches planifiées. Son code est épinglé sur une version validée : les mises à jour ordinaires du site ne le redémarrent pas. Ne pas lui ajouter `BECTANSE_MEDIA_ORIGIN` (cela créerait une boucle). Le service public lui transmet uniquement les requêtes de médias après les contrôles d’accès. Les requêtes Range des vidéos sont conservées. Une maintenance du runtime doit être préparée séparément ; cette séparation ne prétend pas rendre une panne de base de données ou d’hébergeur impossible.
+
+Le calendrier technique auparavant conservé dans un petit fichier utilise `runtime_snapshots` partagé en base (`BECTANSE_SHARED_SNAPSHOTS=1`), avec la même validation et durée de fraîcheur. Le volume original reste conservé, aucun média n’est supprimé.
+
+Un membre connecté retrouve son propre dossier sans dépendre d’un ancien cookie d’invitation. Les liens copiés se terminant par `/connexion` reviennent à l’invitation en GET ; la déconnexion/changement de compte reste une action POST protégée. La page `/offre-decouverte` retrouve la destination après connexion. Le fragment de fiche admin est résolu côté serveur, indépendamment du filtre et de la pagination. Les contrôles d’accès, liens invalides, comptes distincts et validations obligatoires restent effectifs.
