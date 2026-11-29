@@ -152,6 +152,9 @@ try:
   r=post('/',{'code':code},cl=logged_out,follow_redirects=True)
   check('login_resumes_'+expected,r.status_code==200 and r.request.path=='/offre-decouverte')
  check_links('invited')
+ for page_path in ['/explorer','/accueil','/offre-decouverte']:
+  r=get(page_path,cl=owner,follow_redirects=True)
+  check('explorer_page_'+page_path,r.status_code==200)
  r=get('/api/offre-decouverte',cl=owner);check('prefilled_identity',r.json['state']['first_name']=='Élodie' and r.json['state']['phone']=='+33612345678');mt=r.json['csrf']
  def member_action(action,data):return owner.post('/api/offre-decouverte/'+action,json=data,base_url=origin,headers={**headers,'X-CSRF-Token':mt})
  r=member_action('request_deposit',{'deposit_confirmed':True});check('deposit_before_referral_denied',r.status_code==409)
@@ -163,6 +166,9 @@ try:
  adm=mod.app.test_client()
  with adm.session_transaction(base_url=origin) as sess:sess['admin_authenticated']=True;sess['admin_authenticated_at']=time.time()
  r=get('/admin/essais-broker',cl=adm);check('admin_template_renders',r.status_code==200)
+ for page_path in ['/admin-panel','/admin/essais-broker','/admin/candidatures']:
+  r=get(page_path,cl=adm,follow_redirects=True)
+  check('admin_page_'+page_path,r.status_code==200)
  with adm.session_transaction(base_url=origin) as sess:at=sess['broker_trial_csrf']
  def admin_action(action,data):return adm.post('/admin/api/essais-broker/'+code+'/'+action,json=data,base_url=origin,headers={**headers,'X-CSRF-Token':at})
  r=adm.post('/admin/api/essais-broker/'+code+'/activate',json={},base_url=origin,headers=headers);check('admin_missing_csrf_denied',r.status_code==403)
@@ -179,6 +185,9 @@ try:
   r=admin_action('activate',{**activation,key:value});check('reject_'+key,r.status_code==400)
  r=admin_action('activate',activation);check('admin_activation',r.status_code==200 and r.json['state']['status']=='active')
  check_links('active')
+ for page_path in ['/accueil','/offre-decouverte']:
+  r=get(page_path,cl=owner,follow_redirects=True)
+  check('active_page_'+page_path,r.status_code==200)
  times=c.run('SELECT approved_at,ends_at FROM broker_trials WHERE member_code=:code',code=code)[0]
  check('exact_fifteen_days',(times[1]-times[0]).total_seconds()==15*86400)
  r=admin_action('activate',activation);check('duplicate_activation_no_extension',c.run('SELECT ends_at FROM broker_trials WHERE member_code=:code',code=code)[0][0]==times[1])
@@ -217,6 +226,11 @@ try:
  check('expired_access_denied',not mod._member_has_academy_access(mod.get_member(code)))
  svc.sweep();check('expired_returns_explorer',mod.get_member(code)['access_level']=='explorer')
  check_links('expired')
+ from runtime_snapshots import DDL as snapshot_ddl,read as snapshot_read,write as snapshot_write
+ c.run(snapshot_ddl)
+ snapshot_write('qa-only',{'observed_at':2,'events':[]})
+ snapshot_write('qa-only',{'observed_at':1,'events':[{'title':'obsolete'}]})
+ check('shared_snapshot_does_not_regress',snapshot_read('qa-only')['observed_at']==2)
  print('QA_RESULT '+json.dumps({'tests':results,'passed':len(results)},ensure_ascii=False))
  c.close()
 except Exception:
