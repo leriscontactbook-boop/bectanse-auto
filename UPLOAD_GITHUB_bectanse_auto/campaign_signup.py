@@ -34,6 +34,8 @@ def transaction(get_conn):
     finally:c.close()
 
 def ensure_schema(c):
+    from member_consolidation import ensure_schema as ensure_consolidation
+    ensure_consolidation(c)
     c.run("""CREATE TABLE IF NOT EXISTS campaign_verifications(
       token_hash TEXT PRIMARY KEY,email TEXT NOT NULL,first_name TEXT NOT NULL,last_name TEXT NOT NULL,
       payload TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',account_code TEXT,

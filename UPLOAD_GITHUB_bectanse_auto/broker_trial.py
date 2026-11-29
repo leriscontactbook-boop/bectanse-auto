@@ -713,11 +713,20 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
         finally:c.close()
         return jsonify(ok=True)
 
+    def canonical_admin_code(code):
+        from member_consolidation import canonical_code
+        c=get_conn()
+        try:
+            return canonical_code(c,code)
+        finally:
+            c.close()
+
     @app.get('/admin/api/essais-broker/<code>/history')
     @admin_required
     def broker_trial_history(code):
         if not session.get('admin_authenticated'):
             abort(403)
+        code=canonical_admin_code(code)
         c=get_conn()
         try:
             rows=c.run("""SELECT e.actor,e.event,e.details,e.created_at FROM broker_trial_events e
@@ -733,13 +742,13 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
             data=require_write(admin=True)
             if set(data)!={'member_code'}:
                 raise TrialError('Indique uniquement le compte Explorer à inviter',400)
-            return service.invite(clean(data['member_code'],'Compte BCT',32),actor())
+            return service.invite(canonical_admin_code(clean(data['member_code'],'Compte BCT',32)),actor())
         return perform(invoke)
 
     @app.post('/admin/api/essais-broker/<code>/<action>')
     @admin_required
     def broker_trial_review(code,action):
-        return perform(lambda:service.review(code,action,require_write(admin=True),actor()))
+        return perform(lambda:service.review(canonical_admin_code(code),action,require_write(admin=True),actor()))
 
     @app.post('/admin/api/essais-broker/outbox/retry')
     @admin_required

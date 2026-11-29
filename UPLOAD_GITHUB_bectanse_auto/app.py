@@ -247,6 +247,19 @@ def reject_cross_origin_mutations():
     return None
 
 @app.before_request
+def canonicalize_member_session():
+    if session.get('member_code') and not request.path.startswith('/static/'):
+        from member_consolidation import canonical_code
+        conn = get_conn()
+        try:
+            code = canonical_code(conn, session['member_code'])
+            if code != session['member_code']:
+                session['member_code'] = code
+        finally:
+            conn.close()
+
+
+@app.before_request
 def keep_installed_webapp_session_persistent():
     """Convertit aussi les connexions déjà existantes en sessions persistantes."""
     if request.path.startswith("/static/"):
@@ -1070,6 +1083,8 @@ def init_db():
 def get_member(code):
     try:
         conn = get_conn()
+        from member_consolidation import canonical_code
+        code = canonical_code(conn, code)
         rows = conn.run("SELECT * FROM members WHERE UPPER(code)=UPPER(:c)", c=code)
         if not rows:
             conn.close()
@@ -2526,7 +2541,7 @@ def admin_api_membres():
             finally:
                 conn.close()
             return jsonify(result)
-        rows = conn.run("SELECT code,nom,capital,actif,copy_actif,date_fin,email,telephone,telegram,parrain_code,filleuls_count,gains_parrainage,created_at,COALESCE(access_level,'member') FROM members WHERE code <> 'BCT-DEMO2026' ORDER BY created_at DESC")
+        rows = conn.run("SELECT code,nom,capital,actif,copy_actif,date_fin,email,telephone,telegram,parrain_code,filleuls_count,gains_parrainage,created_at,COALESCE(access_level,'member') FROM members WHERE code <> 'BCT-DEMO2026' AND merged_into IS NULL ORDER BY created_at DESC")
         cols = ["code","nom","capital","actif","copy_actif","date_fin","email","telephone","telegram","parrain_code","filleuls_count","gains_parrainage","created_at","access_level"]
         membres = []
         from datetime import datetime, timedelta
@@ -6480,7 +6495,7 @@ def login():
             session["member_code"] = member["code"]
             try:
                 conn = get_conn()
-                conn.run("UPDATE members SET last_login=NOW() WHERE code=:c", c=code)
+                conn.run("UPDATE members SET last_login=NOW() WHERE code=:c", c=member["code"])
                 conn.close()
             except: pass
             if pending_discovery:
@@ -7092,6 +7107,8 @@ def confirm_params(code):
         return "<h2 style='padding:40px;font-family:Arial;color:red'>⛔ Non autorisé</h2>", 403
     try:
         conn = get_conn()
+        from member_consolidation import canonical_code
+        code = canonical_code(conn, code)
         rows = conn.run("SELECT nom, historique FROM members WHERE code=:c", c=code)
         if not rows:
             return "<h2 style='padding:40px;font-family:Arial'>❌ Membre introuvable</h2>"
@@ -7131,6 +7148,8 @@ def problem_params(code):
         return "<h2 style='padding:40px;font-family:Arial;color:red'>⛔ Non autorisé</h2>", 403
     try:
         conn = get_conn()
+        from member_consolidation import canonical_code
+        code = canonical_code(conn, code)
         rows = conn.run("SELECT nom, historique FROM members WHERE code=:c", c=code)
         if not rows:
             return "<h2 style='padding:40px;font-family:Arial'>❌ Membre introuvable</h2>"
@@ -7168,6 +7187,8 @@ def set_dates(code):
         return "<h2 style='padding:40px;color:red'>⛔ Non autorisé</h2>", 403
     try:
         conn = get_conn()
+        from member_consolidation import canonical_code
+        code = canonical_code(conn, code)
         rows = conn.run("SELECT nom, capital FROM members WHERE code=:c", c=code)
         conn.close()
         if not rows: return "<h2 style='padding:40px'>❌ Introuvable</h2>"
@@ -7214,6 +7235,8 @@ def desactiver_membre(code):
         return "<h2 style='padding:40px;color:red'>⛔ Non autorisé</h2>", 403
     try:
         conn = get_conn()
+        from member_consolidation import canonical_code
+        code = canonical_code(conn, code)
         rows = conn.run("SELECT nom FROM members WHERE code=:c", c=code)
         nom = rows[0][0] if rows else "Membre"
         conn.run("""UPDATE members SET actif=FALSE,copy_actif=FALSE,

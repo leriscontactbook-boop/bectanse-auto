@@ -1987,6 +1987,8 @@ def register_marketing_routes(app, get_conn, send_email, action_token, action_pa
         conn = get_conn()
         try:
             ensure_marketing_schema(conn)
+            from member_consolidation import canonical_code
+            code = canonical_code(conn, code)
             if pending_email:
                 rows = conn.run("""SELECT CASE WHEN status='declined' THEN NOW() ELSE NULL END
                     FROM prospect_email_verifications WHERE LOWER(email)=LOWER(:email)
