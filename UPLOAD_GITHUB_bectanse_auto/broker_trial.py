@@ -147,7 +147,12 @@ def referral_fields(data):
     result['broker_email'] = result['broker_email'].lower()
     if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', result['broker_email']):
         raise TrialError('Adresse e-mail invalide',400)
-    phone = re.sub(r'[ ()-]', '', result['phone'])
+    from explorer_phone import normalize_phone
+    import phonenumbers
+    try:
+        parsed=phonenumbers.parse(result['phone'],None)
+        phone=normalize_phone(result['phone'],phonenumbers.region_code_for_number(parsed) or 'US')
+    except (ValueError,phonenumbers.NumberParseException):raise TrialError('Indique un numéro valide avec son indicatif international',400)
     if not re.fullmatch(r'\+[1-9][0-9]{7,14}', phone):
         raise TrialError('Indique le numéro avec son indicatif international',400)
     result['phone'] = phone
@@ -390,6 +395,7 @@ class BrokerTrialService:
             if job['event']=='expired' and m and m.get('access_level')!='explorer':
                 skipped=True
             ok=False
+            retry_after=0
             error=''
             try:
                 if not skipped:
@@ -397,6 +403,7 @@ class BrokerTrialService:
                     if job['channel']=='email':
                         result=self.send_email(m['email'],m['nom'],subject,body,'broker-trial-'+job['event'])
                         ok=result is True or isinstance(result,dict) and result.get('ok') is True
+                        retry_after=int(result.get('retry_after',0)) if isinstance(result,dict) else 0
                     else:
                         label={'referral_pending':'Rattachement à vérifier','deposit_pending':'Dépôt à vérifier','active':'Essai activé','revoked':'Essai interrompu'}.get(t['status'],t['status'].replace('_',' '))
                         text=f"Offre 15 jours — {subject}\nÉtape : {label}\nDossier : {t['id']}\nOuvre la fiche sécurisée pour les coordonnées et les contrôles."
@@ -406,12 +413,16 @@ class BrokerTrialService:
             except Exception as exc:
                 error=type(exc).__name__  # No provider secrets or PII in stored error.
             with transaction(self.get_conn) as c:
-                status='skipped' if skipped else 'sent' if ok else 'failed' if job['attempts']>=8 else 'pending'
+                status='skipped' if skipped else 'sent' if ok else 'failed' if job['attempts']>=8 and not retry_after else 'pending'
                 c.run('''UPDATE broker_trial_outbox SET status=:status,last_error=:error,
                     sent_at=CASE WHEN :ok THEN NOW() ELSE sent_at END,lease_until=NULL,lease_token=NULL,
+                    attempts=CASE WHEN :deferred THEN attempts-1 ELSE attempts END,
                     retry_at=NOW()+(:delay * INTERVAL '1 second') WHERE id=:id AND lease_token=:token''',
-                    status=status,error=error,ok=bool(ok),delay=min(3600,30*2**job['attempts']),id=job['id'],token=token)
+                    status=status,error=error,ok=bool(ok),deferred=bool(retry_after),delay=retry_after or min(3600,30*2**job['attempts']),id=job['id'],token=token)
             delivered+=int(bool(ok))
+            if ok and job['channel']=='email':
+                import time
+                time.sleep(1.05)
         return delivered
 
     def email_content(self,t,event):
@@ -609,8 +620,15 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
     @app.get('/api/offre-decouverte')
     @login_required
     def broker_trial_state():
-        _,t=invited_member()
-        return jsonify(ok=True,state=public_state(t),csrf=csrf_token(),whatsapp_url=_whatsapp_url(),broker_url=BROKER_URL)
+        member,t=invited_member()
+        state=public_state(t)
+        c=get_conn()
+        try:
+            identity=row_dict(c,'SELECT first_name,last_name,email,telephone FROM members WHERE code=:code',code=session['member_code']) or {}
+        finally:c.close()
+        for field,source in [('first_name','first_name'),('last_name','last_name'),('broker_email','email'),('phone','telephone')]:
+            if not state.get(field):state[field]=identity.get(source,'')
+        return jsonify(ok=True,state=state,csrf=csrf_token(),whatsapp_url=_whatsapp_url(),broker_url=BROKER_URL)
 
     @app.post('/api/offre-decouverte/<action>')
     @login_required
@@ -632,25 +650,51 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
     def broker_trial_admin_list():
         if not session.get('admin_authenticated'):
             abort(403)
+        def page_arg(key):
+            try:return max(1,min(100000,int(request.args.get(key,'1'))))
+            except ValueError:return 1
+        page=page_arg('page');candidate_page=page_arg('candidate_page');size=50
+        query='%'+request.args.get('q','').strip()[:100]+'%'
+        candidate_query='%'+request.args.get('candidate_q','').strip()[:100]+'%'
+        filters={'action':"t.status IN ('referral_pending','deposit_pending')",'waiting':"t.status IN ('invited','referral_correction','deposit_ready','deposit_correction')",'active':"t.status='active'",'all':'TRUE'}
+        where=filters.get(request.args.get('filter','all'),'TRUE')+" AND (m.nom ILIKE :q OR m.email ILIKE :q OR t.member_code ILIKE :q OR t.broker_email ILIKE :q OR t.broker_reference ILIKE :q)"
+        candidate_where="""access_level IN ('explorer','demo') AND email_verified_at IS NOT NULL
+            AND code<>'BCT-DEMO2026' AND NOT admin_suspended AND COALESCE(stripe_subscription_id,'')=''
+            AND manual_access_until IS NULL AND NOT EXISTS(SELECT 1 FROM broker_trials t WHERE t.member_code=members.code)
+            AND (nom ILIKE :q OR email ILIKE :q OR code ILIKE :q)"""
         c=get_conn()
         try:
-            trials=c.run('''SELECT t.*,m.nom,m.email FROM broker_trials t JOIN members m ON m.code=t.member_code
-                ORDER BY t.updated_at DESC LIMIT 200''')
-            columns=[col['name'] for col in c.columns]
-            trials=[dict(zip(columns,row)) for row in trials]
-            for trial in trials:
-                trial['invitation_url']=service.invitation_url(trial)
-            candidates=c.run('''SELECT code,nom,email FROM members WHERE access_level IN ('explorer','demo')
-                AND email_verified_at IS NOT NULL AND code<>'BCT-DEMO2026' AND NOT admin_suspended
-                AND COALESCE(stripe_subscription_id,'')='' AND manual_access_until IS NULL
-                AND NOT EXISTS(SELECT 1 FROM broker_trials t WHERE t.member_code=members.code)
-                ORDER BY created_at DESC LIMIT 200''')
-            jobs=c.run("SELECT status,COUNT(*) FROM broker_trial_outbox GROUP BY status")
+            totals=dict(c.run('SELECT status,COUNT(*) FROM broker_trials GROUP BY status'))
+            total=c.run('SELECT COUNT(*) FROM broker_trials t JOIN members m ON m.code=t.member_code WHERE '+where,q=query)[0][0]
+            trials=c.run("""SELECT t.*,m.nom,m.email,m.telephone AS member_phone,
+                m.first_name AS member_first_name,m.last_name AS member_last_name
+                FROM broker_trials t JOIN members m ON m.code=t.member_code WHERE """+where+" ORDER BY CASE WHEN t.status IN ('referral_pending','deposit_pending') THEN 0 ELSE 1 END,t.updated_at ASC,t.id LIMIT :size OFFSET :offset",q=query,size=size,offset=(page-1)*size)
+            columns=[col['name'] for col in c.columns];trials=[dict(zip(columns,row)) for row in trials]
+            for trial in trials:trial['invitation_url']=service.invitation_url(trial)
+            candidate_total=c.run('SELECT COUNT(*) FROM members WHERE '+candidate_where,q=candidate_query)[0][0]
+            candidates=c.run('SELECT code,nom,email FROM members WHERE '+candidate_where+' ORDER BY created_at DESC,code LIMIT :size OFFSET :offset',q=candidate_query,size=size,offset=(candidate_page-1)*size)
+            jobs=c.run('SELECT status,COUNT(*) FROM broker_trial_outbox GROUP BY status')
             failures=c.run("SELECT id,trial_id,event,channel,attempts,last_error FROM broker_trial_outbox WHERE status='failed' ORDER BY id DESC LIMIT 50")
-        finally:
-            c.close()
+            technical=dict(c.run('SELECT status,COUNT(*) FROM campaign_mail_outbox GROUP BY status'))
+            technical_failures=c.run("SELECT id,kind,attempts,created_at FROM campaign_mail_outbox WHERE status='failed' OR (status='pending' AND created_at<NOW()-INTERVAL '10 minutes') ORDER BY created_at LIMIT 50")
+            duplicates=c.run("SELECT COUNT(*) FROM (SELECT lower(trim(email)) FROM members WHERE email IS NOT NULL AND trim(email)<>'' GROUP BY 1 HAVING COUNT(*)>1) d")[0][0]
+        finally:c.close()
         return jsonify(ok=True,trials=trials,candidates=[dict(zip(('code','nom','email'),r)) for r in candidates],
-                       outbox=dict(jobs),failures=[dict(zip(('id','trial_id','event','channel','attempts','error'),r)) for r in failures])
+            page=page,total=total,page_size=size,candidate_page=candidate_page,candidate_total=candidate_total,
+            totals=totals,outbox=dict(jobs),technical_outbox=technical,duplicate_email_groups=duplicates,
+            technical_failures=[dict(zip(('id','kind','attempts','created_at'),r)) for r in technical_failures],
+            failures=[dict(zip(('id','trial_id','event','channel','attempts','error'),r)) for r in failures])
+
+    @app.post('/admin/api/essais-broker/technical-mail/retry')
+    @admin_required
+    def broker_trial_technical_retry():
+        try:data=require_write(admin=True)
+        except TrialError as exc:return jsonify(ok=False,error=str(exc)),exc.status
+        if set(data)!={'id'} or type(data['id']) is not int:return jsonify(ok=False,error='Demande invalide'),400
+        c=get_conn()
+        try:c.run("UPDATE campaign_mail_outbox SET status='pending',retry_at=NOW(),attempts=0 WHERE id=:id AND status='failed'",id=data['id'])
+        finally:c.close()
+        return jsonify(ok=True)
 
     @app.get('/admin/api/essais-broker/<code>/history')
     @admin_required

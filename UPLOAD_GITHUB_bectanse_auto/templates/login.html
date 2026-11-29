@@ -814,7 +814,7 @@ button, input { font: inherit; }
         <input type="hidden" name="code" value="BCT-DEMO2026">
         {% if explorer_gate_enabled %}
         <div class="demo-fields">
-          <input aria-label="Ton prénom" type="text" name="demo_prenom" placeholder="Ton prénom" autocomplete="given-name" required>
+          <input aria-label="Ton prénom" type="text" name="demo_prenom" placeholder="Ton prénom" autocomplete="given-name" required><input name="demo_nom" aria-label="Nom de famille" placeholder="Ton nom de famille" required maxlength="100" autocomplete="family-name">
           <input aria-label="Ton adresse e-mail" type="email" name="demo_email" placeholder="Ton adresse e-mail" autocomplete="email" required>
         </div>
         {% include '_explorer_phone.html' %}

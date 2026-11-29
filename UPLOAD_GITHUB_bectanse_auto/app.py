@@ -811,6 +811,8 @@ def init_db():
             ensure_marketing_schema(conn)
             ensure_activation_schema(conn)
             ensure_trial_schema(conn)
+            from campaign_signup import ensure_schema as ensure_campaign_schema
+            ensure_campaign_schema(conn)
             if os.environ.get("CANDIDATURE_ENABLED") == "1":
                 ensure_candidature_schema(conn)
             ensure_trading_schema(conn)
@@ -6436,51 +6438,21 @@ def login():
             return render_template("login.html", error="Trop de tentatives. Réessaie dans 15 minutes.", notice=None,
                                    explorer_gate_enabled=explorer_gate_enabled), 429
         code = request.form.get("code","").strip().upper()
-        if code == "BCT-DEMO2026" and explorer_gate_enabled and not session.get("prospect_verified_email"):
-            prenom = request.form.get("demo_prenom", "").strip()[:80]
-            email = request.form.get("demo_email", "").strip().lower()[:254]
-            consent = request.form.get("demo_consent") == "yes"
-            phone_error = None
+        if code == "BCT-DEMO2026" and explorer_gate_enabled:
+            from campaign_signup import SignupError
             try:
-                telephone = normalize_phone(request.form.get('telephone'), request.form.get('phone_country'))
-            except ValueError as exc:
-                phone_error = str(exc)
-            if not prenom:
-                error = "Indique ton prénom pour recevoir l’accès Explorer."
-            elif "@" not in email or "." not in email.rsplit("@", 1)[-1]:
-                error = "Saisis une adresse e-mail valide."
-            elif phone_error:
-                error = phone_error
-            elif not consent:
-                error = "Confirme ton accord pour recevoir l’accès et les informations Bectanse."
-            else:
-                raw_token = secrets.token_urlsafe(32)
-                token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-                try:
-                    conn = get_conn()
-                    conn.run("""INSERT INTO prospect_email_verifications
-                        (email, prenom, token_hash, source, status, payload, account_code,
-                         created_at, expires_at, verified_at)
-                        VALUES (:email, :prenom, :token_hash, 'explorer', 'pending', :payload, '',
-                                NOW(), NOW() + INTERVAL '24 hours', NULL)
-                        ON CONFLICT (email) DO UPDATE SET prenom=:prenom, token_hash=:token_hash,
-                        source='explorer', status='pending', payload=:payload, account_code='', created_at=NOW(),
-                        expires_at=NOW() + INTERVAL '24 hours', verified_at=NULL""",
-                        email=email, prenom=prenom, token_hash=token_hash,
-                        payload=json.dumps({'telephone': telephone, 'phone_country': request.form.get('phone_country')}))
-                    conn.close()
-                    confirmation_url = request.url_root.rstrip("/") + url_for(
-                        "confirm_explorer_email", token=raw_token)
-                    result = send_brevo_prospect_verification(email, prenom, confirmation_url)
-                    if result.get("ok"):
-                        notice = "E-mail envoyé. Clique sur le lien reçu pour ouvrir l’espace Explorer."
-                    else:
-                        error = "L’e-mail de confirmation n’a pas pu partir. Réessaie dans quelques instants."
-                except Exception as exc:
-                    app.logger.error("Inscription prospect Explorer: %s", exc)
-                    error = "Impossible de préparer ton accès pour le moment. Réessaie dans quelques instants."
-            return render_template("login.html", error=error, notice=notice,
-                                   explorer_gate_enabled=explorer_gate_enabled)
+                campaign_signup_runtime['request']({
+                    'prenom':request.form.get('demo_prenom'), 'nom':request.form.get('demo_nom'),
+                    'email':request.form.get('demo_email'), 'consent':request.form.get('demo_consent'),
+                    'telephone':request.form.get('telephone'), 'phone_country':request.form.get('phone_country')},
+                    session.get('broker_discovery_id',''))
+                notice = "Ta demande est enregistrée. Le lien de confirmation est en cours d’envoi. Consulte aussi tes courriers indésirables."
+                return render_template('login.html',error=None,notice=notice,explorer_gate_enabled=True)
+            except SignupError as exc:
+                return render_template('login.html',error=str(exc),notice=None,explorer_gate_enabled=True),exc.status
+            except Exception:
+                app.logger.exception('Préparation inscription Explorer')
+                return render_template('login.html',error='Impossible de préparer ton accès. Réessaie dans quelques instants.',notice=None,explorer_gate_enabled=True),503
         member = get_member(code) if not code.startswith("ADM-TRADING-") else None
         if not member:
             with _ADMIN_LOGIN_LOCK:
@@ -6949,8 +6921,11 @@ def inscription():
     mt_pass   = str(data.get("mt_password", "")).strip()[:200]
     if not all([prenom, nom_fam, capital, email, telephone, mt_login, mt_pass]):
         return jsonify({"ok": False, "error": "Tous les champs sont obligatoires."}), 400
-    if "@" not in email or "." not in email.rsplit("@", 1)[-1]:
-        return jsonify({"ok": False, "error": "Adresse e-mail invalide."}), 400
+    from campaign_signup import valid_email, SignupError, transaction as signup_transaction
+    try:
+        email=valid_email(data.get('email'))
+        with signup_transaction(get_conn) as limited:campaign_signup_runtime['rate'](limited,email)
+    except SignupError as exc:return jsonify(ok=False,error=str(exc)),exc.status
     try:
         telephone = normalize_phone(data.get('telephone'), data.get('phone_country'))
     except ValueError as exc:
@@ -6965,9 +6940,11 @@ def inscription():
     token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
     try:
         conn = get_conn()
+        conn.run("BEGIN")
         existing = conn.run("""SELECT code, COALESCE(access_level,'member') FROM members
             WHERE LOWER(email)=LOWER(:email) ORDER BY created_at DESC LIMIT 1""", email=email)
         if existing and existing[0][1] not in {"explorer", "demo"}:
+            conn.run("ROLLBACK")
             conn.close()
             return jsonify({"ok": False, "error": "Un compte existe déjà avec cette adresse. Connecte-toi avec ton code ou contacte le support."}), 409
         conn.run("""INSERT INTO prospect_email_verifications
@@ -6981,14 +6958,14 @@ def inscription():
                 verified_at=NULL""",
             email=email, prenom=prenom, token=token_hash,
             payload=_encrypt_value(json.dumps(registration, ensure_ascii=False)))
-        conn.close()
         confirmation_url = request.url_root.rstrip("/") + url_for(
             "confirm_member_registration", token=raw_token)
-        sent = send_brevo_member_verification(email, prenom, confirmation_url)
-        if not sent.get("ok"):
-            return jsonify({"ok": False, "error": "L’e-mail de confirmation n’a pas pu être envoyé. Réessaie dans quelques instants."}), 503
+        campaign_signup_runtime['queue'](conn,'member_verification',[email,prenom,confirmation_url],'member-verification:'+token_hash)
+        conn.run('COMMIT');conn.close()
         return jsonify({"ok": True, "pending_verification": True, "email": email})
     except Exception as error:
+        try:conn.run("ROLLBACK");conn.close()
+        except Exception:pass
         app.logger.error("Préparation inscription membre: %s", error)
         return jsonify({"ok": False, "error": "Impossible de préparer l’inscription pour le moment."}), 500
 
@@ -6999,8 +6976,8 @@ def confirm_member_registration(token):
     conn = get_conn()
     try:
         conn.run("BEGIN")
-        rows = conn.run("""SELECT email, payload FROM prospect_email_verifications
-            WHERE token_hash=:token AND source='member_registration' AND status='pending'
+        rows = conn.run("""SELECT email, payload FROM campaign_legacy_links
+            WHERE token_hash=:token AND status='pending'
               AND expires_at > NOW() FOR UPDATE""", token=token_hash)
         if not rows:
             conn.run("ROLLBACK")
@@ -7008,6 +6985,9 @@ def confirm_member_registration(token):
                 error="Ce lien d’inscription est invalide, déjà utilisé ou expiré.", notice=None,
                 explorer_gate_enabled=True), 400
         email, encrypted_payload = rows[0]
+        conn.run('SELECT pg_advisory_xact_lock(hashtextextended(:email,81291))',email=email)
+        duplicates=conn.run('SELECT COUNT(*) FROM members WHERE lower(trim(email))=:email',email=email)[0][0]
+        if duplicates>1:raise RuntimeError('Plusieurs dossiers : revue support nécessaire')
         payload = json.loads(_decrypt_value(encrypted_payload))
         existing = conn.run("""SELECT code, COALESCE(access_level,'member') FROM members
             WHERE LOWER(email)=LOWER(:email) ORDER BY created_at DESC LIMIT 1""", email=email)
@@ -7020,7 +7000,7 @@ def confirm_member_registration(token):
             "plateforme": payload["plateforme"]})
         if existing:
             conn.run("""UPDATE members SET nom=:nom,capital=:capital,email=:email,
-                telephone=:telephone,telegram=:telegram,params=:params,historique='[]',
+                telephone=:telephone,telegram=:telegram,params=:params,
                 parrain_code=:parrain,actif=TRUE,copy_actif=FALSE,access_level='explorer',
                 email_verified_at=NOW(),date_fin=NULL,last_login=NOW() WHERE code=:code""",
                 nom=nom_complet, capital=payload["capital"], email=email,
@@ -7048,10 +7028,12 @@ def confirm_member_registration(token):
                          count=p_fill, gains=p_gains, code=p_code)
                 referral_notice = (p_nom, p_fill, p_gains)
         _migrate_legacy_analysis_account(conn, email, code)
-        conn.run("""UPDATE prospect_email_verifications SET status='verified',
+        conn.run("""UPDATE campaign_legacy_links SET status='verified',
             verified_at=NOW(),account_code=:code,payload='' WHERE token_hash=:token""",
             code=code, token=token_hash)
-        upsert_marketing_contact_for_member(conn, code)
+        conn.run('UPDATE members SET first_name=:first,last_name=:last WHERE code=:code',first=payload['prenom'],last=payload['nom'],code=code)
+        campaign_signup_runtime['queue'](conn,'ready',[email,payload['prenom'],code],'ready:'+token_hash)
+        campaign_signup_runtime['queue'](conn,'marketing',[code,email,payload['prenom'],'Inscription confirmée'],'marketing:'+token_hash)
         conn.run("COMMIT")
     except Exception as error:
         try: conn.run("ROLLBACK")
@@ -7063,17 +7045,6 @@ def confirm_member_registration(token):
     finally:
         conn.close()
 
-    if referral_notice:
-        p_nom, p_fill, p_gains = referral_notice
-        send_telegram(f"🎉 *Nouveau filleul confirmé !*\n\n👤 *{p_nom}* — {nom_complet} a confirmé son inscription.\n💰 +50€ ajoutés\n📊 Total : *{p_fill}* | Gains : *{p_gains}€*")
-    telegram_line = f"  Telegram : {payload['telegram']}\n" if payload.get("telegram") else ""
-    send_telegram(
-        f"🆕 *COMPTE EXPLORER CONFIRMÉ*\n\n👤 *{nom_complet}*\n💰 Capital : *{payload['capital']}*\n"
-        f"🔑 Code : `{code}`\n\n📞 *CONTACT*\n  Email : `{email}`\n  Tél : `{payload['telephone']}`\n{telegram_line}\n"
-        f"📊 *MT4/MT5*\n  Plateforme : *{payload['plateforme']}*\n  Serveur : *{payload['serveur']}*\n"
-        f"  Login : `{payload['mt_login']}`\n  Mot de passe investisseur : stocké chiffré\n\n🔒 Accès payant verrouillé jusqu'au paiement Stripe")
-    send_brevo_explorer_ready(email, payload["prenom"], code)
-    sync_brevo_prospect_contact(email, payload["prenom"], "Inscription confirmée — Explorer")
     pending_plan = session.get("pending_academy_plan", "")
     pending_promo = session.get("pending_academy_promo", "")
     session.clear()
@@ -8209,6 +8180,14 @@ def send_agentmail(to_email, subject, html_content):
     if not AGENTMAIL_API_KEY or not AGENTMAIL_INBOX_ID or "@" not in clean_email:
         return {"ok": False, "error": "AgentMail non configuré"}
 
+    # Global pacing across registration, broker notifications and other technical writers.
+    # A refused reservation leaves the durable job pending; never drop it or hammer the provider.
+    from campaign_signup import transaction as mail_transaction
+    with mail_transaction(get_conn) as mail_conn:
+        mail_conn.run("INSERT INTO campaign_mail_provider(provider) VALUES('agentmail') ON CONFLICT DO NOTHING")
+        reserved=mail_conn.run("UPDATE campaign_mail_provider SET next_at=NOW()+INTERVAL '1 second' WHERE provider='agentmail' AND next_at<=NOW() RETURNING provider")
+    if not reserved:return {'ok':False,'retry_after':1,'error':'Relais temporairement occupé, nouvelle tentative programmée'}
+
     payload = {
         "to": [clean_email],
         "subject": subject,
@@ -8234,6 +8213,15 @@ def send_agentmail(to_email, subject, html_content):
         with _ur.urlopen(request, timeout=12) as response:
             result = json.loads(response.read().decode("utf-8") or "{}")
         return {"ok": True, "message_id": result.get("message_id", "")}
+    except __import__('urllib.error',fromlist=['HTTPError']).HTTPError as error:
+        if error.code==429:
+            try:delay=max(5,min(3600,int(error.headers.get('Retry-After','60'))))
+            except (ValueError,TypeError):delay=60
+            with mail_transaction(get_conn) as mail_conn:
+                mail_conn.run("UPDATE campaign_mail_provider SET next_at=NOW()+(:delay * INTERVAL '1 second') WHERE provider='agentmail'",delay=delay)
+            return {'ok':False,'retry_after':delay,'error':'Limite temporaire du prestataire e-mail'}
+        app.logger.error('AgentMail HTTP %s',error.code)
+        return {'ok':False,'error':'Prestataire e-mail HTTP '+str(error.code)}
     except Exception as error:
         app.logger.error("AgentMail vers %s: %s", clean_email, error)
         return {"ok": False, "error": str(error)[:500]}
@@ -8244,6 +8232,7 @@ def send_transactional_email(to_email, subject, html_content):
     agentmail_result = send_agentmail(to_email, subject, html_content)
     if agentmail_result.get("ok"):
         return agentmail_result
+    if agentmail_result.get('retry_after'):return agentmail_result
     gmail_sent = send_email(to_email, subject, html_content)
     if gmail_sent:
         return {"ok": True, "message_id": "gmail-smtp"}
@@ -10331,7 +10320,7 @@ def send_email(to, subject, html_body):
         msg["From"]    = f"Bectanse AUTO <{GMAIL_USER}>"
         msg["To"]      = to
         msg.attach(MIMEText(html_body, "html"))
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=8) as server:
             server.login(GMAIL_USER, GMAIL_PASS)
             server.sendmail(GMAIL_USER, to, msg.as_string())
         return True
@@ -10579,6 +10568,9 @@ candidature_runtime = register_candidature(
 )
 
 
+from campaign_signup import register as register_campaign_signup
+campaign_signup_runtime = register_campaign_signup(globals())
+
 broker_trial_runtime = register_broker_trial(
     app=app, get_conn=get_conn, get_member=get_member,
     login_required=login_required, admin_required=admin_required,
@@ -10782,6 +10774,7 @@ def _startup():
         # Publications Telegram et relances — heure de Paris.
         from apscheduler.schedulers.background import BackgroundScheduler
         scheduler = BackgroundScheduler(timezone='Europe/Paris')
+        scheduler.add_job(campaign_signup_runtime['tick'], 'interval', seconds=5, id='campaign_technical_mail', replace_existing=True, coalesce=True, max_instances=1)
         scheduler.add_job(
             send_eco_message, 'cron', hour=8, minute=30,
             id='telegram_economic_calendar', replace_existing=True,

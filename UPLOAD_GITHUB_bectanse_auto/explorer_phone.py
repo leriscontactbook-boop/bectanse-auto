@@ -3,7 +3,6 @@ import json
 import re
 import sys
 from pathlib import Path
-sys.path.insert(0, '/app/persistent/explorer-phone-20261127/vendor')
 import phonenumbers as pn
 
 def normalize_phone(value, country):

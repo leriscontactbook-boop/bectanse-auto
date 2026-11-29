@@ -90,6 +90,8 @@ def register_discovery(app,service,get_conn,get_member,admin_required,require_wr
 
     @app.route('/decouverte/commencer',methods=['GET','POST'])
     def broker_discovery_start():
+        if not session.get('broker_discovery_id'):
+            session['broker_discovery_id']='campaign-accesgratuit'
         link=required()
         if request.method=='GET':return form_response()
         if not secrets.compare_digest(str(session.get('broker_trial_csrf','')),str(request.form.get('csrf',''))) or not session.get('broker_trial_csrf'):
@@ -97,47 +99,27 @@ def register_discovery(app,service,get_conn,get_member,admin_required,require_wr
         if request.content_length and request.content_length>8192:abort(413)
         if request.form.get('action')=='claim':
             if not session.get('member_code'):abort(403)
+            identity=get_member(session['member_code'])
+            if not identity or not identity.get('first_name') or not identity.get('last_name') or not identity.get('telephone'):
+                return redirect('/explorer/completer-profil')
             try:t=claim(session['member_code'])
             except TrialError as exc:return form_response(error=str(exc),status=exc.status)
             session['broker_trial_invitation_id']=t['id']
             return redirect('/offre-decouverte#guide')
         if session.get('member_code'):
             return form_response(error='Utilise ton compte BCT connecté pour poursuivre',status=400)
-        name=request.form.get('prenom','').strip();email=request.form.get('email','').strip().lower()
-        if not name or len(name)>80 or any(ord(x)<32 for x in name) or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email) or len(email)>254:
-            return form_response(error='Indique ton prénom et une adresse e-mail valide',status=400)
-        if request.form.get('consent')!='yes':
-            return form_response(error='Confirme l’envoi des messages nécessaires à ton accès',status=400)
+        from campaign_signup import SignupError
         try:
-            telephone=normalize_phone(request.form.get('telephone'),request.form.get('phone_country'))
-        except ValueError as exc:
-            return form_response(error=str(exc),status=400)
-        remote=request.headers.get('X-Forwarded-For',request.remote_addr or '').split(',')[0].strip()
-        ip_hash=hashlib.sha256(remote.encode()).hexdigest()
-        raw=secrets.token_urlsafe(32);token_hash=hashlib.sha256(raw.encode()).hexdigest();email_hash=hashlib.sha256(email.encode()).hexdigest()
-        try:
-            with transaction(get_conn) as c:
-                current=row_dict(c,'SELECT * FROM broker_discovery_links WHERE id=:id AND revoked_at IS NULL AND (is_campaign OR expires_at>NOW()) FOR UPDATE',id=link['id'])
-                if not current:raise TrialError('Ce lien privé est indisponible',403)
-                if not current.get('is_campaign') and current['claimed_member']:raise TrialError('Ce lien est déjà associé à un compte BCT. Connecte-toi avec ce compte ou demande un nouveau lien.',409)
-                email_attempts=c.run("SELECT COUNT(*) FROM broker_discovery_mail_attempts WHERE created_at>NOW()-INTERVAL '1 hour' AND email_hash=:email",email=email_hash)[0][0]
-                if current.get('is_campaign'):
-                    attempts=c.run("SELECT COUNT(*) FROM broker_discovery_mail_attempts WHERE created_at>NOW()-INTERVAL '1 hour' AND link_id=:id AND ip_hash=:ip",id=link['id'],ip=ip_hash)[0][0]
-                    limit=20
-                else:
-                    attempts=c.run("SELECT COUNT(*) FROM broker_discovery_mail_attempts WHERE created_at>NOW()-INTERVAL '1 hour' AND link_id=:id",id=link['id'])[0][0]
-                    limit=5
-                if email_attempts>=5 or attempts>=limit:raise TrialError('Trop de demandes rapprochées. Vérifie tes e-mails ou réessaie dans une heure.',429)
-                c.run('INSERT INTO broker_discovery_mail_attempts(link_id,email_hash,ip_hash) VALUES(:id,:email,:ip)',id=link['id'],email=email_hash,ip=ip_hash)
-                c.run("""INSERT INTO prospect_email_verifications(email,prenom,token_hash,source,status,payload,account_code,created_at,expires_at,verified_at)
-                    VALUES(:email,:name,:token,'explorer','pending',:payload,'',NOW(),NOW()+INTERVAL '24 hours',NULL)
-                    ON CONFLICT(email) DO UPDATE SET prenom=:name,token_hash=:token,source='explorer',status='pending',payload=:payload,account_code='',created_at=NOW(),expires_at=NOW()+INTERVAL '24 hours',verified_at=NULL""",
-                    email=email,name=name,token=token_hash,payload=json.dumps({'broker_discovery_id':link['id'],'telephone':telephone,'phone_country':request.form.get('phone_country')}))
-            result=send_verification(email,name,service.origin+'/explorer/confirmer/'+quote(raw)) if send_verification else None
-            if not isinstance(result,dict) or result.get('ok') is not True:
-                return form_response(error='L’e-mail n’a pas pu partir. Réessaie dans quelques instants.',status=503)
-        except TrialError as exc:return form_response(error=str(exc),status=exc.status)
-        return form_response(notice='Confirme ton e-mail pour continuer. Ouvre le message reçu, puis clique sur le lien de confirmation. Ton compte restera Explorer jusqu’aux validations de l’équipe.')
+            # Private links remain bound to their existing claimant.
+            if not link.get('is_campaign') and link.get('claimed_member'):
+                return form_response(error='Ce lien est déjà associé à un compte BCT. Connecte-toi avec ce compte.',status=409)
+            import app as application
+            application.campaign_signup_runtime['request'](request.form,link['id'])
+        except SignupError as exc:return form_response(error=str(exc),status=exc.status)
+        except Exception:
+            app.logger.exception('Préparation inscription campagne')
+            return form_response(error='Impossible de préparer ton accès. Réessaie dans quelques instants.',status=503)
+        return form_response(notice='Ta demande est enregistrée. Le lien de confirmation est en cours d’envoi. Ton compte restera Explorer jusqu’aux validations de l’équipe.')
 
     @app.get('/admin/api/essais-broker/liens-decouverte')
     @admin_required

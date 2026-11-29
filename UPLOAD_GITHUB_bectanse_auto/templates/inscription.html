@@ -533,7 +533,7 @@ async function submitForm() {
       if (window.bectanseTrack) window.bectanseTrack('registration_complete');
       if (data.pending_verification) {
         document.getElementById("success-title").textContent = "Confirme ton adresse e-mail";
-        document.getElementById("success-desc").textContent = "Nous avons envoyé un lien sécurisé à " + data.email + ". Ton code BCT sera créé uniquement après ta confirmation.";
+        document.getElementById("success-desc").textContent = "Un lien sécurisé est en cours d’envoi à " + data.email + ". Ton code BCT sera créé uniquement après ta confirmation.";
         document.getElementById("success-code-box").style.display = "none";
         document.getElementById("success-code-warning").innerHTML = "<div style=\"font-weight:800;color:#F59E0B;margin-bottom:6px\"> Consulte ta boîte de réception</div><div style=\"font-size:12px;color:rgba(255,255,255,.55);line-height:1.6\">Le lien est valable 24 heures et ne peut être utilisé qu’une seule fois. Vérifie également les courriers indésirables.</div>";
         document.getElementById("form-screen").style.display = "none";
