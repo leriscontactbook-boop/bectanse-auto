@@ -169,6 +169,12 @@ try:
  for page_path in ['/admin-panel','/admin/essais-broker','/admin/candidatures']:
   r=get(page_path,cl=adm,follow_redirects=True)
   check('admin_page_'+page_path,r.status_code==200)
+ admin_fresh=mod.app.test_client()
+ target='/admin/essais-broker?dossier='+original_trial['id']
+ r=get(target,cl=admin_fresh,headers={'Accept':'text/html'},follow_redirects=True)
+ check('admin_login_preserves_dossier_destination',r.status_code==200 and original_trial['id'] in r.text)
+ r=post('/admin-panel/login',{'key':mod.ADMIN_KEY,'next':target},cl=admin_fresh,follow_redirects=True)
+ check('admin_authenticated_returns_to_dossier',r.status_code==200 and r.request.args.get('dossier')==original_trial['id'])
  with adm.session_transaction(base_url=origin) as sess:at=sess['broker_trial_csrf']
  def admin_action(action,data):return adm.post('/admin/api/essais-broker/'+code+'/'+action,json=data,base_url=origin,headers={**headers,'X-CSRF-Token':at})
  r=adm.post('/admin/api/essais-broker/'+code+'/activate',json={},base_url=origin,headers=headers);check('admin_missing_csrf_denied',r.status_code==403)

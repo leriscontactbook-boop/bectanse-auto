@@ -407,7 +407,7 @@ class BrokerTrialService:
                     else:
                         label={'referral_pending':'Rattachement à vérifier','deposit_pending':'Dépôt à vérifier','active':'Essai activé','revoked':'Essai interrompu'}.get(t['status'],t['status'].replace('_',' '))
                         text=f"Offre 15 jours — {subject}\nÉtape : {label}\nDossier : {t['id']}\nOuvre la fiche sécurisée pour les coordonnées et les contrôles."
-                        ok=self.send_telegram(text,reply_markup={'inline_keyboard':[[{'text':'Ouvrir le dossier sécurisé','url':self.origin+'/admin/essais-broker#'+t['id']}]]},chat_id=self.telegram_chat_id) is True
+                        ok=self.send_telegram(text,reply_markup={'inline_keyboard':[[{'text':'Ouvrir le dossier sécurisé','url':self.origin+'/admin/essais-broker?dossier='+t['id']}]]},chat_id=self.telegram_chat_id) is True
                     if not ok:
                         error='provider_delivery_failed'
             except Exception as exc:
