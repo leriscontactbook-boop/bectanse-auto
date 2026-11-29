@@ -692,7 +692,7 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
         except TrialError as exc:return jsonify(ok=False,error=str(exc)),exc.status
         if set(data)!={'id'} or type(data['id']) is not int:return jsonify(ok=False,error='Demande invalide'),400
         c=get_conn()
-        try:c.run("UPDATE campaign_mail_outbox SET status='pending',retry_at=NOW(),attempts=0 WHERE id=:id AND status='failed'",id=data['id'])
+        try:c.run("UPDATE campaign_mail_outbox SET status='pending',retry_at=NOW(),attempts=0 WHERE id=:id AND status IN ('failed','pending')",id=data['id'])
         finally:c.close()
         return jsonify(ok=True)
 
