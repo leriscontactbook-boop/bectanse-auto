@@ -1,0 +1,23 @@
+{
+  "mode": "DEMO_ONLY",
+  "account_id": 1,
+  "master": {
+    "login": "123456",
+    "server": "Broker-Demo",
+    "terminal": "C:\\BectanseCopy\\Master\\terminal64.exe"
+  },
+  "follower": {
+    "login": "654321",
+    "server": "Broker-Demo",
+    "terminal": "C:\\BectanseCopy\\Follower\\terminal64.exe"
+  },
+  "symbols": {"XAUUSD": "XAUUSD"},
+  "limits": {
+    "max_lots_per_trade": 0.1,
+    "max_total_lots": 0.5,
+    "max_positions": 5,
+    "max_spread_points": 100,
+    "entry_max_age": 5,
+    "snapshot_max_age": 3
+  }
+}

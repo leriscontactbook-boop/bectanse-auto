@@ -1,0 +1,257 @@
+{
+  "campaign": "Bectanse Market Intelligence — la semaine du positionnement",
+  "timezone": "Europe/Paris",
+  "channel_id": 1,
+  "channel": "@BECTANSE_ACADEMIE",
+  "website_url": "https://acces.bectanse-academie.com/vip",
+  "support_url": "https://wa.me/15056497950",
+  "visual_base_url": "",
+  "sources": [
+    {
+      "name": "National Bureau of Statistics of China — first three quarters 2026",
+      "url": "https://www.stats.gov.cn/english/PressRelease/202610/t20261019_1965619.html"
+    },
+    {
+      "name": "U.S. Census Bureau — New Residential Construction release schedule",
+      "url": "https://www.census.gov/construction/soc/schedule.html"
+    },
+    {
+      "name": "Office for National Statistics — UK inflation release calendar",
+      "url": "https://www.ons.gov.uk/releasecalendar?highlight=true&keywords=inflation&limit=10&page=1&release-type=type-upcoming&sort=date-newest"
+    },
+    {
+      "name": "U.S. Energy Information Administration — weekly petroleum schedule",
+      "url": "https://www.eia.gov/petroleum/supply/weekly/schedule.php"
+    },
+    {
+      "name": "U.S. Department of Labor — unemployment insurance weekly claims",
+      "url": "https://oui.doleta.gov/unemploy/claims.asp"
+    },
+    {
+      "name": "Federal Reserve — October 2026 calendar",
+      "url": "https://www.federalreserve.gov/newsevents/2026-october.htm?view=calendar"
+    },
+    {
+      "name": "European Central Bank — Governing Council schedule",
+      "url": "https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html"
+    },
+    {
+      "name": "Eurostat — October 2026 euro indicators",
+      "url": "https://ec.europa.eu/eurostat/news/euro-indicators/release-calendar?type=listMonth"
+    },
+    {
+      "name": "European Commission — 2026 seasonal clock change",
+      "url": "https://germany.representation.ec.europa.eu/zeitumstellung_de"
+    }
+  ],
+  "posts": [
+    {
+      "source_key": "positioning-week-2026-10-19-1130",
+      "name": "Lundi — la Chine vient de donner le ton",
+      "scheduled_for": "2026-10-19T11:30:00+02:00",
+      "post_type": "message",
+      "visual": "week-positioning.jpg",
+      "message": "🌏 *LA CHINE VIENT DE DONNER LE TON*\n\nLe PIB chinois a progressé de 4,5 % sur un an au troisième trimestre\n\nCe chiffre ne donne pas un trade à prendre. Il donne un contexte à lire\n\nSi la croissance tient, le marché regarde la demande, les matières premières et l’appétit pour le risque\n\nSi le doute revient, le dollar et les actifs refuges peuvent reprendre de la force\n\nCette semaine je veux que tu fasses une chose simple\n\nObserve d’abord. Décide ensuite",
+      "button_text": "VOIR LE PLAN BECTANSE",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-19-1830-poll",
+      "name": "Lundi — quel marché veux-tu décortiquer",
+      "scheduled_for": "2026-10-19T18:30:00+02:00",
+      "post_type": "poll",
+      "poll_question": "Quel marché veux-tu qu’on décortique le plus cette semaine ?",
+      "poll_options": [
+        "🥇 Or — XAUUSD",
+        "🇪🇺 EURUSD",
+        "🇬🇧 GBPUSD",
+        "🇺🇸 Indices US"
+      ],
+      "poll_anonymous": true,
+      "poll_multiple": false
+    },
+    {
+      "source_key": "positioning-week-2026-10-19-2100",
+      "name": "Lundi soir — ne subis pas ta semaine",
+      "scheduled_for": "2026-10-19T21:00:00+02:00",
+      "post_type": "message",
+      "visual": "cta-plan.jpg",
+      "message": "🔥 *TU NE VAS PAS SUBIR CETTE SEMAINE*\n\nTu peux encore ouvrir les graphiques au hasard et espérer tomber sur le bon mouvement\n\nOu tu peux commencer à travailler avec un cadre\n\nUne direction. Des niveaux. Une vraie raison d’entrer et une vraie raison de sortir\n\nC’est exactement ce qu’on construit chez Bectanse\n\nLe marché ouvre des opportunités chaque semaine\n\nÀ toi d’être prêt quand elles arrivent",
+      "button_text": "VOIR LE PLAN BECTANSE",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-20-1400",
+      "name": "Mardi — immobilier américain à 14h30",
+      "scheduled_for": "2026-10-20T14:00:00+02:00",
+      "post_type": "message",
+      "visual": "us-housing.jpg",
+      "message": "🏠 *IMMOBILIER US À 14H30*\n\nLes permis de construire et les mises en chantier vont donner une nouvelle lecture de l’économie américaine\n\nPourquoi ça compte\n\nParce qu’un immobilier qui ralentit peut peser sur les anticipations de croissance et de taux\n\nEt quand les taux bougent, le dollar et l’or écoutent\n\nNe cherche pas à deviner le chiffre\n\nRegarde la réaction. Regarde si le mouvement tient. Puis seulement après, construis ton scénario",
+      "button_text": "COMPRENDRE LE CONTEXTE US",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-20-2100",
+      "name": "Mardi soir — voir ce que les autres ne voient pas",
+      "scheduled_for": "2026-10-20T21:00:00+02:00",
+      "post_type": "message",
+      "visual": "cta-read-market.jpg",
+      "message": "📊 *LE VRAI NIVEAU COMMENCE ICI*\n\nTout le monde peut voir une bougie monter\n\nPeu de personnes savent expliquer pourquoi elle monte, où elle peut respirer et ce qui invalide le scénario\n\nLe trading devient plus clair quand tu arrêtes de collectionner les signaux et que tu apprends enfin à lire le marché\n\nC’est ce passage qu’on travaille ensemble dans l’Académie",
+      "button_text": "APPRENDRE À LIRE LE MARCHÉ",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-21-0740",
+      "name": "Mercredi — inflation britannique à 8h",
+      "scheduled_for": "2026-10-21T07:40:00+02:00",
+      "post_type": "message",
+      "visual": "uk-inflation.jpg",
+      "message": "🇬🇧 *INFLATION UK À 8H*\n\nLa livre sterling va recevoir son chiffre le plus important de la semaine\n\nLe marché ne regardera pas uniquement l’inflation globale\n\nIl cherchera surtout ce qui reste collant dans les services et ce que cela peut changer pour la Banque d’Angleterre\n\nSur GBPUSD, laisse passer la première accélération\n\nLe meilleur indice sera souvent la zone que le prix accepte après la publication",
+      "button_text": "PRÉPARER LA SESSION GBP",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-21-1600",
+      "name": "Mercredi — stocks de pétrole à 16h30",
+      "scheduled_for": "2026-10-21T16:00:00+02:00",
+      "post_type": "message",
+      "visual": "oil-eia.jpg",
+      "message": "🛢 *STOCKS DE PÉTROLE US À 16H30*\n\nUn stock qui monte ne veut pas automatiquement dire que le pétrole doit chuter\n\nIl faut regarder les stocks de brut, mais aussi l’essence, les produits distillés et l’activité des raffineries\n\nEnsuite seulement tu compares le chiffre avec la réaction du prix\n\nLe marché ne récompense pas celui qui lit le titre le plus vite\n\nIl récompense celui qui comprend l’ensemble",
+      "button_text": "COMPRENDRE LE MARCHÉ DU PÉTROLE",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-21-1830-quiz",
+      "name": "Mercredi — quiz stocks de pétrole",
+      "scheduled_for": "2026-10-21T18:30:00+02:00",
+      "post_type": "quiz",
+      "poll_question": "Toutes choses égales par ailleurs, une forte hausse inattendue des stocks de brut exerce quelle pression théorique sur le pétrole ?",
+      "poll_options": [
+        "Une pression baissière",
+        "Une pression haussière",
+        "Aucun effet possible",
+        "Une hausse automatique de l’or"
+      ],
+      "poll_correct_option_ids": [0],
+      "poll_explanation": "Une hausse inattendue des stocks suggère davantage d’offre disponible. C’est théoriquement baissier, mais la réaction réelle dépend aussi de la demande, des produits raffinés et du contexte.",
+      "poll_anonymous": true,
+      "poll_multiple": false
+    },
+    {
+      "source_key": "positioning-week-2026-10-21-2100",
+      "name": "Mercredi soir — un cadre quand le marché accélère",
+      "scheduled_for": "2026-10-21T21:00:00+02:00",
+      "post_type": "message",
+      "visual": "cta-framework.jpg",
+      "message": "⚡️ *QUAND LE MARCHÉ ACCÉLÈRE, TON CADRE DOIT RALENTIR TA MAIN*\n\nLes grosses bougies donnent envie d’agir vite\n\nMais les meilleures décisions viennent rarement de l’urgence\n\nElles viennent d’un plan préparé avant le mouvement\n\nSi tu veux arrêter de courir derrière le prix, viens apprendre à construire ce plan avec nous",
+      "button_text": "TRADER AVEC UN CADRE",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-22-1400",
+      "name": "Jeudi — emploi américain à 14h30",
+      "scheduled_for": "2026-10-22T14:00:00+02:00",
+      "post_type": "message",
+      "visual": "us-labor.jpg",
+      "message": "👷 *EMPLOI US À 14H30*\n\nLes inscriptions hebdomadaires au chômage arrivent dans un marché déjà tourné vers la prochaine réunion de la Fed\n\nUn seul chiffre ne change pas toute l’économie\n\nMais une surprise peut modifier les anticipations de taux et provoquer une réaction rapide sur le dollar, l’or et les indices\n\nAujourd’hui ton avantage ne sera pas la vitesse\n\nCe sera la patience",
+      "button_text": "LIRE LE MARCHÉ AVANT LA FED",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-22-2100",
+      "name": "Jeudi soir — une méthode qui tient",
+      "scheduled_for": "2026-10-22T21:00:00+02:00",
+      "post_type": "message",
+      "visual": "cta-method.jpg",
+      "message": "🧠 *TU N’AS PAS BESOIN DE PLUS DE TRADES*\n\nTu as besoin de mieux comprendre ceux que tu prends déjà\n\nPourquoi cette entrée\n\nPourquoi ce stop\n\nPourquoi maintenant\n\nQuand tu peux répondre clairement à ces trois questions, tu ne trades plus au hasard\n\nTu commences à construire une méthode",
+      "button_text": "CONSTRUIRE MA MÉTHODE",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-23-0900",
+      "name": "Vendredi — le marché regarde déjà la semaine prochaine",
+      "scheduled_for": "2026-10-23T09:00:00+02:00",
+      "post_type": "message",
+      "visual": "central-banks.jpg",
+      "message": "🏛 *LE MARCHÉ REGARDE DÉJÀ LA SEMAINE PROCHAINE*\n\nLa Fed se réunit les 27 et 28 octobre\n\nLa BCE enchaîne les 28 et 29 octobre\n\nAvant une décision de banque centrale, le marché commence souvent à se positionner bien avant le communiqué\n\nObserve les taux. Observe le dollar. Observe ce que l’or refuse de faire malgré les nouvelles\n\nParfois le meilleur signal n’est pas le mouvement\n\nC’est l’absence de mouvement",
+      "button_text": "PRÉPARER LA SEMAINE DES BANQUES CENTRALES",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-23-1830",
+      "name": "Vendredi — le verdict de la semaine",
+      "scheduled_for": "2026-10-23T18:30:00+02:00",
+      "post_type": "message",
+      "visual": "weekly-verdict.jpg",
+      "message": "📓 *AVANT DE FERMER LES GRAPHIQUES*\n\nNe compte pas seulement les gains et les pertes\n\nRegarde la qualité de tes décisions\n\nEst-ce que tu as attendu ton niveau\n\nEst-ce que tu as respecté ton invalidation\n\nEst-ce que tu as su ne rien faire quand le marché ne donnait rien\n\nUne bonne semaine ne se mesure pas uniquement en argent\n\nElle se mesure aussi au trader que tu deviens",
+      "button_text": "VOIR LE CADRE BECTANSE",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-23-2100",
+      "name": "Vendredi soir — avance avec les bonnes personnes",
+      "scheduled_for": "2026-10-23T21:00:00+02:00",
+      "post_type": "message",
+      "visual": "cta-community.jpg",
+      "message": "🤝 *SEUL, TU PEUX ALLER VITE. BIEN ENTOURÉ, TU PEUX ALLER LOIN*\n\nLe trading peut devenir un combat silencieux quand tu restes seul avec tes doutes\n\nDans une vraie communauté, tu peux poser tes questions, confronter ton analyse et progresser avec des personnes qui poursuivent le même objectif\n\nTu n’as pas besoin de tout comprendre seul\n\nTu as besoin du bon environnement",
+      "button_text": "REJOINDRE LA COMMUNAUTÉ",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-24-1030",
+      "name": "Samedi — ton journal ne doit pas te flatter",
+      "scheduled_for": "2026-10-24T10:30:00+02:00",
+      "post_type": "message",
+      "visual": "mentor-journal.jpg",
+      "message": "📝 *TON JOURNAL NE DOIT PAS TE FLATTER*\n\nIl doit te montrer ce que tu refuses encore de voir\n\nLe trade pris trop tôt\n\nLe stop déplacé\n\nLa revanche après une perte\n\nMais aussi la bonne décision que tu n’as pas assez valorisée\n\nAujourd’hui choisis une seule erreur à supprimer la semaine prochaine\n\nUne seule. Mais tu la travailles vraiment",
+      "button_text": "TRAVAILLER AVEC UN MENTOR",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-24-1830-poll",
+      "name": "Samedi — ce qui te coûte le plus",
+      "scheduled_for": "2026-10-24T18:30:00+02:00",
+      "post_type": "poll",
+      "poll_question": "Qu’est-ce qui t’a coûté le plus cette semaine ?",
+      "poll_options": [
+        "Entrer trop tôt",
+        "Trader sans confirmation",
+        "Ne pas respecter mon stop",
+        "Trop trader",
+        "Manquer de confiance"
+      ],
+      "poll_anonymous": true,
+      "poll_multiple": false
+    },
+    {
+      "source_key": "positioning-week-2026-10-24-2100",
+      "name": "Samedi soir — le niveau supérieur se prépare",
+      "scheduled_for": "2026-10-24T21:00:00+02:00",
+      "post_type": "message",
+      "visual": "cta-progress.jpg",
+      "message": "🚀 *LE NIVEAU SUPÉRIEUR NE TOMBE PAS DU CIEL*\n\nIl se construit quand personne ne regarde\n\nQuand tu révises au lieu de te distraire\n\nQuand tu corriges une faiblesse au lieu de chercher une nouvelle stratégie\n\nQuand tu décides que cette fois, tu vas vraiment aller au bout\n\nDemain une nouvelle préparation commence\n\nTu peux encore en faire partie",
+      "button_text": "PRÉPARER MA PROGRESSION",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-25-1200",
+      "name": "Dimanche — changement d’heure et reset",
+      "scheduled_for": "2026-10-25T12:00:00+01:00",
+      "post_type": "message",
+      "visual": "weekly-reset.jpg",
+      "message": "⏰ *RESET DU DIMANCHE*\n\nLa France est passée à l’heure d’hiver cette nuit\n\nLe Control Center restera bien réglé sur Paris, mais garde un œil sur les horaires américains pendant la période de décalage\n\nPour toi le travail du jour reste simple\n\nNettoie tes graphiques\n\nNote les niveaux vraiment importants\n\nPrépare deux scénarios et accepte déjà qu’un troisième puisse apparaître\n\nDemain tu ne viens pas prédire\n\nTu viens observer et exécuter proprement",
+      "button_text": "PRÉPARER LA PROCHAINE SEMAINE",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "positioning-week-2026-10-25-2100",
+      "name": "Dimanche soir — la semaine Fed et BCE commence",
+      "scheduled_for": "2026-10-25T21:00:00+01:00",
+      "post_type": "message",
+      "visual": "cta-next-week.jpg",
+      "message": "🔥 *DEMAIN, UNE SEMAINE MAJEURE COMMENCE*\n\nLa Fed arrive mercredi\n\nLa BCE arrive jeudi\n\nCe genre de semaine peut offrir de vrais mouvements, mais uniquement à ceux qui savent attendre leur moment\n\nTu peux encore regarder le marché de l’extérieur\n\nOu décider ce soir de rejoindre un cadre, une méthode et une communauté qui avancent avec toi\n\nLa décision se prend maintenant. Le travail commence demain",
+      "button_text": "COMMENCER LA SEMAINE AVEC BECTANSE",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    }
+  ]
+}

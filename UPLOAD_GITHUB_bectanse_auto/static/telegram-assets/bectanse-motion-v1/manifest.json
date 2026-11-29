@@ -1,0 +1,2568 @@
+{
+  "version": 1,
+  "brand": "Bectanse Académie",
+  "system": "Bectanse Motion System",
+  "telegram": {
+    "emoji_pack_name": "bectanse_motion_by_Bectanseecobot",
+    "emoji_pack_title": "Bectanse Motion — Premium Emoji",
+    "sticker_pack_name": "bectanse_actions_by_Bectanseecobot",
+    "sticker_pack_title": "Bectanse Actions — Animated",
+    "published": true,
+    "emoji_pack_url": "https://t.me/addemoji/bectanse_motion_by_Bectanseecobot",
+    "sticker_pack_url": "https://t.me/addstickers/bectanse_actions_by_Bectanseecobot",
+    "bot_username": "Bectanseecobot",
+    "owner_user_id": 6164373751
+  },
+  "contactSheets": {
+    "emoji": "static/telegram-assets/bectanse-motion-v1/bectanse-motion-emoji-contact-sheet.jpg",
+    "stickers": "static/telegram-assets/bectanse-motion-v1/bectanse-motion-sticker-contact-sheet.jpg"
+  },
+  "emoji": [
+    {
+      "key": "bectanse_logo",
+      "label": "B",
+      "category": "identity",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "alt": "🔥",
+      "keywords": [
+        "bectanse",
+        "logo",
+        "marque"
+      ],
+      "motion": "orbit",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/bectanse_logo.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-bectanse_logo.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 20261,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_hU4vgJUMgJADDNTApdBBXRCAAL5HQAC_01wUqJJtyQov4rjPQQ",
+      "telegram_unique_file_id": "AgAD-R0AAv9NcFI",
+      "custom_emoji_id": "5940333666113691129"
+    },
+    {
+      "key": "bectanse_power",
+      "label": "B+",
+      "category": "identity",
+      "accent": [
+        255,
+        177,
+        34
+      ],
+      "alt": "⚡",
+      "keywords": [
+        "bectanse",
+        "power",
+        "energie"
+      ],
+      "motion": "flash",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/bectanse_power.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-bectanse_power.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 24994,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_hiaVzJc0eOHvPMzXwHwfjCMAALuJwACOuNwUnTmj4vtgUSAPQQ",
+      "telegram_unique_file_id": "AgAD7icAAjrjcFI",
+      "custom_emoji_id": "5940497746749302766"
+    },
+    {
+      "key": "vip",
+      "label": "VIP",
+      "category": "identity",
+      "accent": [
+        151,
+        105,
+        255
+      ],
+      "alt": "👑",
+      "keywords": [
+        "vip",
+        "membre",
+        "premium"
+      ],
+      "motion": "crown",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/vip.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-vip.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 24622,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_hqBadNmW7gEWIY4u8_bIbDeAAKcHgAC7ypxUufKehePRoLsPQQ",
+      "telegram_unique_file_id": "AgADnB4AAu8qcVI",
+      "custom_emoji_id": "5940576589463953052"
+    },
+    {
+      "key": "one_percent",
+      "label": "1%",
+      "category": "identity",
+      "accent": [
+        39,
+        220,
+        174
+      ],
+      "alt": "💎",
+      "keywords": [
+        "1 pourcent",
+        "elite",
+        "progression"
+      ],
+      "motion": "pulse",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/one_percent.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-one_percent.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 24482,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_hwwgV5YCtqWqVMdQemV1xboAAIQHwACmx9xUoNFYolNJvWAPQQ",
+      "telegram_unique_file_id": "AgADEB8AApsfcVI",
+      "custom_emoji_id": "5940564134058794768"
+    },
+    {
+      "key": "academy",
+      "label": "ACA",
+      "category": "identity",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "alt": "🎓",
+      "keywords": [
+        "academie",
+        "formation",
+        "apprendre"
+      ],
+      "motion": "rise",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/academy.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-academy.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 25072,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_h_4shbCyj7BEPQN0xt5cij8AALcHwACysFwUq_je8uGDV-yPQQ",
+      "telegram_unique_file_id": "AgAD3B8AAsrBcFI",
+      "custom_emoji_id": "5940460981829246940"
+    },
+    {
+      "key": "mentor",
+      "label": "PRO",
+      "category": "identity",
+      "accent": [
+        255,
+        177,
+        34
+      ],
+      "alt": "🧠",
+      "keywords": [
+        "mentor",
+        "coach",
+        "expert"
+      ],
+      "motion": "pulse",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/mentor.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-mentor.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 26124,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_iHEINavsi_f4TO_ok6daA7VAAJvHwACaTZwUh9nNFQaApfHPQQ",
+      "telegram_unique_file_id": "AgADbx8AAmk2cFI",
+      "custom_emoji_id": "5940307733101158255"
+    },
+    {
+      "key": "community",
+      "label": "TEAM",
+      "category": "identity",
+      "accent": [
+        39,
+        220,
+        174
+      ],
+      "alt": "🤝",
+      "keywords": [
+        "equipe",
+        "communaute",
+        "ensemble"
+      ],
+      "motion": "orbit",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/community.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-community.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 28723,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_it-kCRTaV4DKHKtd4nl9I9iAALpHwACrqtwUnJ_1xHVg2rLPQQ",
+      "telegram_unique_file_id": "AgAD6R8AAq6rcFI",
+      "custom_emoji_id": "5940436672314351593"
+    },
+    {
+      "key": "trading_desk",
+      "label": "DESK",
+      "category": "identity",
+      "accent": [
+        39,
+        201,
+        255
+      ],
+      "alt": "🖥️",
+      "keywords": [
+        "desk",
+        "trading",
+        "marche"
+      ],
+      "motion": "sweep",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/trading_desk.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-trading_desk.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 28831,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_mtvaY6nwp4adSiL97nKbo5yAAJaIQACpNdwUsQSGVsTfaV4PQQ",
+      "telegram_unique_file_id": "AgADWiEAAqTXcFI",
+      "custom_emoji_id": "5940485007876301146"
+    },
+    {
+      "key": "buy",
+      "label": "BUY",
+      "category": "execution",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "alt": "📈",
+      "keywords": [
+        "buy",
+        "achat",
+        "long"
+      ],
+      "motion": "rise",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/buy.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-buy.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 26053,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_nKEjj1r6O-qpfyzuOLqNS7kAAKxJAACKPJwUuq51eyUvFvaPQQ",
+      "telegram_unique_file_id": "AgADsSQAAijycFI",
+      "custom_emoji_id": "5940514162114307249"
+    },
+    {
+      "key": "sell",
+      "label": "SELL",
+      "category": "execution",
+      "accent": [
+        255,
+        71,
+        87
+      ],
+      "alt": "📉",
+      "keywords": [
+        "sell",
+        "vente",
+        "short"
+      ],
+      "motion": "drop",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/sell.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-sell.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 25600,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_nezz5_zgrTWzdYcrdjaxAHOAAIxJAACv5BwUmz7kodDm75EPQQ",
+      "telegram_unique_file_id": "AgADMSQAAr-QcFI",
+      "custom_emoji_id": "5940407058514846769"
+    },
+    {
+      "key": "long",
+      "label": "LONG",
+      "category": "execution",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "alt": "⬆️",
+      "keywords": [
+        "long",
+        "hausse",
+        "achat"
+      ],
+      "motion": "rise",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/long.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-long.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 26460,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_nkFu4x9lZpzqQONueqpyAtqAAKPHwACgNNxUvYeqjTibTe_PQQ",
+      "telegram_unique_file_id": "AgADjx8AAoDTcVI",
+      "custom_emoji_id": "5940761930187677583"
+    },
+    {
+      "key": "short",
+      "label": "SHORT",
+      "category": "execution",
+      "accent": [
+        255,
+        71,
+        87
+      ],
+      "alt": "⬇️",
+      "keywords": [
+        "short",
+        "baisse",
+        "vente"
+      ],
+      "motion": "drop",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/short.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-short.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 26153,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_nyQuF6hkZIlBRc3ky3JwWEEAAL6HQACl1txUn4QQ5IxPbiEPQQ",
+      "telegram_unique_file_id": "AgAD-h0AApdbcVI",
+      "custom_emoji_id": "5940630087576591866"
+    },
+    {
+      "key": "entry",
+      "label": "ENTRY",
+      "category": "execution",
+      "accent": [
+        39,
+        201,
+        255
+      ],
+      "alt": "🎯",
+      "keywords": [
+        "entree",
+        "entry",
+        "niveau"
+      ],
+      "motion": "target",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/entry.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-entry.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 30425,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_n6aNfNQTkYxhof4zPPOXFZDAAI6HAACTlFxUt7dC7F7rehzPQQ",
+      "telegram_unique_file_id": "AgADOhwAAk5RcVI",
+      "custom_emoji_id": "5940618778927701050"
+    },
+    {
+      "key": "wait",
+      "label": "WAIT",
+      "category": "execution",
+      "accent": [
+        255,
+        177,
+        34
+      ],
+      "alt": "⏳",
+      "keywords": [
+        "attendre",
+        "patience",
+        "wait"
+      ],
+      "motion": "sweep",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/wait.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-wait.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 29713,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_oFQRDb9UczQlx-pb5765islAAKnHgACovtxUlhGI2FpX8JBPQQ",
+      "telegram_unique_file_id": "AgADpx4AAqL7cVI",
+      "custom_emoji_id": "5940806056681676455"
+    },
+    {
+      "key": "no_trade",
+      "label": "NO",
+      "category": "execution",
+      "accent": [
+        248,
+        246,
+        239
+      ],
+      "alt": "✋",
+      "keywords": [
+        "no trade",
+        "stop",
+        "aucun trade"
+      ],
+      "motion": "lock",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/no_trade.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-no_trade.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 28757,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_o2KV0IGBcFfLvyOlUng8zp4AAIFIgACZtNxUtGrTcinXw9APQQ",
+      "telegram_unique_file_id": "AgADBSIAAmbTcVI",
+      "custom_emoji_id": "5940761818518528517"
+    },
+    {
+      "key": "tp",
+      "label": "TP",
+      "category": "execution",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "alt": "✅",
+      "keywords": [
+        "tp",
+        "take profit",
+        "objectif"
+      ],
+      "motion": "target",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/tp.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-tp.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 28534,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_pASNr2JpGCNxVCocG71l_HFAAJpJgACnMBxUt2h1Vr1K9KtPQQ",
+      "telegram_unique_file_id": "AgADaSYAApzAcVI",
+      "custom_emoji_id": "5940741159725835881"
+    },
+    {
+      "key": "tp1",
+      "label": "TP1",
+      "category": "execution",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "alt": "1️⃣",
+      "keywords": [
+        "tp1",
+        "objectif 1",
+        "profit"
+      ],
+      "motion": "target",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/tp1.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-tp1.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 28756,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_pNgH5EC3ndkTQwIva4PjGsNAAJVGgACroNxUu3JZnKEmL13PQQ",
+      "telegram_unique_file_id": "AgADVRoAAq6DcVI",
+      "custom_emoji_id": "5940674166825949781"
+    },
+    {
+      "key": "tp2",
+      "label": "TP2",
+      "category": "execution",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "alt": "2️⃣",
+      "keywords": [
+        "tp2",
+        "objectif 2",
+        "profit"
+      ],
+      "motion": "target",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/tp2.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-tp2.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 28469,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_tEC7uSOMAAB8QHdUr63b7yxigAC6SQAAtW4cVLoDTlEE-icRz0E",
+      "telegram_unique_file_id": "AgAD6SQAAtW4cVI",
+      "custom_emoji_id": "5940732608445949161"
+    },
+    {
+      "key": "tp3",
+      "label": "TP3",
+      "category": "execution",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "alt": "3️⃣",
+      "keywords": [
+        "tp3",
+        "objectif 3",
+        "profit"
+      ],
+      "motion": "target",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/tp3.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-tp3.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 28314,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_tTAN4N2t4YkfH5HttrtTS16AAJXIQACleZxUriDcDTAD1w6PQQ",
+      "telegram_unique_file_id": "AgADVyEAApXmcVI",
+      "custom_emoji_id": "5940782911102918999"
+    },
+    {
+      "key": "sl",
+      "label": "SL",
+      "category": "execution",
+      "accent": [
+        255,
+        71,
+        87
+      ],
+      "alt": "🛑",
+      "keywords": [
+        "sl",
+        "stop loss",
+        "risque"
+      ],
+      "motion": "lock",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/sl.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-sl.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 24706,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_tfxDnHfB8dF8KqdxpwOwro5AALpIgACmehxUg1Keog839IaPQQ",
+      "telegram_unique_file_id": "AgAD6SIAApnocVI",
+      "custom_emoji_id": "5940785127306044137"
+    },
+    {
+      "key": "break_even",
+      "label": "BE",
+      "category": "execution",
+      "accent": [
+        76,
+        132,
+        255
+      ],
+      "alt": "🔒",
+      "keywords": [
+        "break even",
+        "securise",
+        "be"
+      ],
+      "motion": "lock",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/break_even.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-break_even.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 25109,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_xVaU5WcnaueJo6gG3HWDKvPAAJMHQAC-I5wUjiyvt3-jYTyPQQ",
+      "telegram_unique_file_id": "AgADTB0AAviOcFI",
+      "custom_emoji_id": "5940405104304725324"
+    },
+    {
+      "key": "close",
+      "label": "CLOSE",
+      "category": "execution",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "alt": "⏹️",
+      "keywords": [
+        "close",
+        "fermer",
+        "sortie"
+      ],
+      "motion": "flash",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/close.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-close.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 30649,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_xidfM-DPw3HjId2tcTOI7aFAAKrHQACo29xUmvJcAABSpEylz0E",
+      "telegram_unique_file_id": "AgADqx0AAqNvcVI",
+      "custom_emoji_id": "5940652129348754859"
+    },
+    {
+      "key": "partial",
+      "label": "50%",
+      "category": "execution",
+      "accent": [
+        255,
+        177,
+        34
+      ],
+      "alt": "✂️",
+      "keywords": [
+        "partiel",
+        "partial",
+        "securiser"
+      ],
+      "motion": "sweep",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/partial.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-partial.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 29613,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_xpbAAHbcQTSunjPuD1iIix73QAC2RoAAgGlcVLkMiWEJhlBYD0E",
+      "telegram_unique_file_id": "AgAD2RoAAgGlcVI",
+      "custom_emoji_id": "5940710807191952089"
+    },
+    {
+      "key": "target_hit",
+      "label": "HIT",
+      "category": "execution",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "alt": "🎯",
+      "keywords": [
+        "target hit",
+        "objectif touche",
+        "gagne"
+      ],
+      "motion": "burst",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/target_hit.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-target_hit.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 36280,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_xwWnIuGL3spHbnyX4u_xsmQAAIDIgAC69dxUkSuHxQ3MpS_PQQ",
+      "telegram_unique_file_id": "AgADAyIAAuvXcVI",
+      "custom_emoji_id": "5940766787795689987"
+    },
+    {
+      "key": "xauusd",
+      "label": "XAU",
+      "category": "market",
+      "accent": [
+        255,
+        177,
+        34
+      ],
+      "alt": "🥇",
+      "keywords": [
+        "xauusd",
+        "gold",
+        "or"
+      ],
+      "motion": "shimmer",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/xauusd.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-xauusd.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 29607,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_zHqazeDxWJ5MtgUXvdXB0ChAAK0IgACpU1wUjSGQemFhD83PQQ",
+      "telegram_unique_file_id": "AgADtCIAAqVNcFI",
+      "custom_emoji_id": "5940333279566635700"
+    },
+    {
+      "key": "forex",
+      "label": "FX",
+      "category": "market",
+      "accent": [
+        39,
+        201,
+        255
+      ],
+      "alt": "💵",
+      "keywords": [
+        "forex",
+        "devises",
+        "fx"
+      ],
+      "motion": "orbit",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/forex.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-forex.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 27927,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_zshvnjnj07Ysrm3t1ohaVKXAAJFIAACPE1xUiMD_rtUM8srPQQ",
+      "telegram_unique_file_id": "AgADRSAAAjxNcVI",
+      "custom_emoji_id": "5940614303571779653"
+    },
+    {
+      "key": "crypto",
+      "label": "CRYPTO",
+      "category": "market",
+      "accent": [
+        151,
+        105,
+        255
+      ],
+      "alt": "🪙",
+      "keywords": [
+        "crypto",
+        "bitcoin",
+        "btc"
+      ],
+      "motion": "orbit",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/crypto.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-crypto.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 26356,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_z5Rt5_rv4bzf_5j-n5GeicaAAJAJQACaRNwUs72EJWqNVxGPQQ",
+      "telegram_unique_file_id": "AgADQCUAAmkTcFI",
+      "custom_emoji_id": "5940269250194187584"
+    },
+    {
+      "key": "london",
+      "label": "LDN",
+      "category": "market",
+      "accent": [
+        39,
+        201,
+        255
+      ],
+      "alt": "🇬🇧",
+      "keywords": [
+        "londres",
+        "london",
+        "session"
+      ],
+      "motion": "sweep",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/london.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-london.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 27980,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_0G8DrGVJGMTfZ-54BjVvU25AAJ_IQACVV9xUp3aYaubBFY9PQQ",
+      "telegram_unique_file_id": "AgADfyEAAlVfcVI",
+      "custom_emoji_id": "5940634202155262335"
+    },
+    {
+      "key": "new_york",
+      "label": "NY",
+      "category": "market",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "alt": "🇺🇸",
+      "keywords": [
+        "new york",
+        "us",
+        "session"
+      ],
+      "motion": "rise",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/new_york.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-new_york.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 24649,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_0N8Bw2RyfhjM8Y-Prl4XKHKAAJ4GwAClvFxUqYdxONMXZvmPQQ",
+      "telegram_unique_file_id": "AgADeBsAApbxcVI",
+      "custom_emoji_id": "5940795010025790328"
+    },
+    {
+      "key": "asia",
+      "label": "ASIA",
+      "category": "market",
+      "accent": [
+        151,
+        105,
+        255
+      ],
+      "alt": "🌏",
+      "keywords": [
+        "asie",
+        "asia",
+        "session"
+      ],
+      "motion": "orbit",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/asia.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-asia.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 26835,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_0emiWemjsCqb4kCDMm6S6-0AALRHAAClmZwUhMnvXyxRHblPQQ",
+      "telegram_unique_file_id": "AgAD0RwAApZmcFI",
+      "custom_emoji_id": "5940360702932819153"
+    },
+    {
+      "key": "market_open",
+      "label": "OPEN",
+      "category": "market",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "alt": "🔔",
+      "keywords": [
+        "ouverture",
+        "open",
+        "marche"
+      ],
+      "motion": "burst",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/market_open.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-market_open.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 35440,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_07YQOJUa7UF5f-s_XxkuFhjAAL3HQAC-f9xUrHcenToeSgUPQQ",
+      "telegram_unique_file_id": "AgAD9x0AAvn_cVI",
+      "custom_emoji_id": "5940810828390342135"
+    },
+    {
+      "key": "volatility",
+      "label": "VOL",
+      "category": "market",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "alt": "⚡",
+      "keywords": [
+        "volatilite",
+        "volatility",
+        "mouvement"
+      ],
+      "motion": "flash",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/volatility.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-volatility.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 30314,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_1FYoiQ58oAJrgPeTBrToNEaAAJmHAACs1lxUvErYQWTkBaFPQQ",
+      "telegram_unique_file_id": "AgADZhwAArNZcVI",
+      "custom_emoji_id": "5940628008812420198"
+    },
+    {
+      "key": "high_impact",
+      "label": "HIGH",
+      "category": "market",
+      "accent": [
+        255,
+        71,
+        87
+      ],
+      "alt": "🚨",
+      "keywords": [
+        "impact fort",
+        "news",
+        "alerte"
+      ],
+      "motion": "flash",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/high_impact.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-high_impact.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 30396,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_1Xn4i9hG_iye97lgp9U8YazAAJ9HgACa0ZxUnW6Zttimd-vPQQ",
+      "telegram_unique_file_id": "AgADfR4AAmtGcVI",
+      "custom_emoji_id": "5940606808853847677"
+    },
+    {
+      "key": "cpi",
+      "label": "CPI",
+      "category": "market",
+      "accent": [
+        255,
+        177,
+        34
+      ],
+      "alt": "📊",
+      "keywords": [
+        "cpi",
+        "inflation",
+        "macro"
+      ],
+      "motion": "sweep",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/cpi.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-cpi.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 29183,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_5ftvb72sq4oB9OecWZFhG5iAAJZHwACXwdxUv6bhQSLNZPdPQQ",
+      "telegram_unique_file_id": "AgADWR8AAl8HcVI",
+      "custom_emoji_id": "5940537488081690457"
+    },
+    {
+      "key": "nfp",
+      "label": "NFP",
+      "category": "market",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "alt": "👷",
+      "keywords": [
+        "nfp",
+        "emploi",
+        "macro"
+      ],
+      "motion": "pulse",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/nfp.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-nfp.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 23874,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_9UkP6ilQ53fEaY4xZ7OPpGHAAIhIwACIg1wUi8rWdE9HDUlPQQ",
+      "telegram_unique_file_id": "AgADISMAAiINcFI",
+      "custom_emoji_id": "5940262348181742369"
+    },
+    {
+      "key": "fomc",
+      "label": "FOMC",
+      "category": "market",
+      "accent": [
+        39,
+        201,
+        255
+      ],
+      "alt": "🏦",
+      "keywords": [
+        "fomc",
+        "fed",
+        "taux"
+      ],
+      "motion": "orbit",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/fomc.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-fomc.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 28465,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_9p8pmdGFMO6D65moanOo56KAAJiHgACbt1xUhbV8TXQnu-uPQQ",
+      "telegram_unique_file_id": "AgADYh4AAm7dcVI",
+      "custom_emoji_id": "5940772847994543714"
+    },
+    {
+      "key": "plan",
+      "label": "PLAN",
+      "category": "discipline",
+      "accent": [
+        39,
+        201,
+        255
+      ],
+      "alt": "🗺️",
+      "keywords": [
+        "plan",
+        "scenario",
+        "preparation"
+      ],
+      "motion": "sweep",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/plan.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-plan.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 28715,
+      "telegram_file_id": "CAACAgQAAxUAAWrN_-MRFdXhwHIFc9jJVS83WLKYAAJWKQACWnJxUtkO8CVNWaiLPQQ",
+      "telegram_unique_file_id": "AgADVikAAlpycVI",
+      "custom_emoji_id": "5940655114351028566"
+    },
+    {
+      "key": "discipline",
+      "label": "DISC",
+      "category": "discipline",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "alt": "🏆",
+      "keywords": [
+        "discipline",
+        "processus",
+        "regle"
+      ],
+      "motion": "rise",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/discipline.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-discipline.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 24794,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAAEiglg6sr1C0TESFpFWSagVKgAC1BwAAueRcFLR3HQoZTQJND0E",
+      "telegram_unique_file_id": "AgAD1BwAAueRcFI",
+      "custom_emoji_id": "5940408329825164500"
+    },
+    {
+      "key": "patience",
+      "label": "ZEN",
+      "category": "discipline",
+      "accent": [
+        39,
+        220,
+        174
+      ],
+      "alt": "🧘",
+      "keywords": [
+        "patience",
+        "calme",
+        "attendre"
+      ],
+      "motion": "pulse",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/patience.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-patience.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 24963,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAAEl-Ldr9IXw-dyFvpZf5dN14QACoxwAApagcVLf-CgpQakkgz0E",
+      "telegram_unique_file_id": "AgADoxwAApagcVI",
+      "custom_emoji_id": "5940705949583940771"
+    },
+    {
+      "key": "focus",
+      "label": "FOCUS",
+      "category": "discipline",
+      "accent": [
+        151,
+        105,
+        255
+      ],
+      "alt": "👁️",
+      "keywords": [
+        "focus",
+        "concentration",
+        "attention"
+      ],
+      "motion": "target",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/focus.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-focus.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 27948,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAAFohScPRFhKDsBs5Dm96mCivAACFSQAAmvKcVISy2d3zV31lz0E",
+      "telegram_unique_file_id": "AgADFSQAAmvKcVI",
+      "custom_emoji_id": "5940751944388715541"
+    },
+    {
+      "key": "journal",
+      "label": "LOG",
+      "category": "discipline",
+      "accent": [
+        76,
+        132,
+        255
+      ],
+      "alt": "📓",
+      "keywords": [
+        "journal",
+        "log",
+        "debrief"
+      ],
+      "motion": "sweep",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/journal.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-journal.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 26682,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAAF9v4kXJB6pLWxVcYpFVEzCiAAC6R0AAqEEcFKo4vU9cLcdgT0E",
+      "telegram_unique_file_id": "AgAD6R0AAqEEcFI",
+      "custom_emoji_id": "5940252998037937641"
+    },
+    {
+      "key": "risk",
+      "label": "RISK",
+      "category": "discipline",
+      "accent": [
+        255,
+        71,
+        87
+      ],
+      "alt": "⚠️",
+      "keywords": [
+        "risque",
+        "risk",
+        "prudence"
+      ],
+      "motion": "flash",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/risk.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-risk.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 30703,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAAHoXzMbqyWIjXR_pDKcozCNbgAC5CIAArU6cFIHVIHEcEe43j0E",
+      "telegram_unique_file_id": "AgAD5CIAArU6cFI",
+      "custom_emoji_id": "5940312457565184740"
+    },
+    {
+      "key": "protect",
+      "label": "SAFE",
+      "category": "discipline",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "alt": "🛡️",
+      "keywords": [
+        "capital",
+        "proteger",
+        "safe"
+      ],
+      "motion": "lock",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/protect.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-protect.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 27701,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAAHt0V68sM4-vjYjQsgqwrdmGAACAx8AAtzfcVLyQNKJJHwkjT0E",
+      "telegram_unique_file_id": "AgADAx8AAtzfcVI",
+      "custom_emoji_id": "5940775519464201987"
+    },
+    {
+      "key": "checklist",
+      "label": "CHECK",
+      "category": "discipline",
+      "accent": [
+        39,
+        220,
+        174
+      ],
+      "alt": "☑️",
+      "keywords": [
+        "checklist",
+        "controle",
+        "valider"
+      ],
+      "motion": "rise",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/checklist.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-checklist.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 27547,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAAHvCDEtcn--plijCtIPc-rAlwACqh4AAtPocVLuInbZKspZhj0E",
+      "telegram_unique_file_id": "AgADqh4AAtPocVI",
+      "custom_emoji_id": "5940785376414146218"
+    },
+    {
+      "key": "quiz",
+      "label": "QUIZ",
+      "category": "discipline",
+      "accent": [
+        151,
+        105,
+        255
+      ],
+      "alt": "❓",
+      "keywords": [
+        "quiz",
+        "question",
+        "apprendre"
+      ],
+      "motion": "pulse",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/quiz.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-quiz.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 23625,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAAHyTrT32crTGjOtwtyQ3qDBZQACgxwAAmFZcVLSAAE_kxy1YrQ9BA",
+      "telegram_unique_file_id": "AgADgxwAAmFZcVI",
+      "custom_emoji_id": "5940627656625101955"
+    },
+    {
+      "key": "poll",
+      "label": "VOTE",
+      "category": "discipline",
+      "accent": [
+        39,
+        201,
+        255
+      ],
+      "alt": "🗳️",
+      "keywords": [
+        "sondage",
+        "vote",
+        "question"
+      ],
+      "motion": "rise",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/poll.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-poll.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 27019,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAYx4Jw_4CFj_XLmFNIoGLwkyAALnHQACxt1wUnsJlD7bERIIPQQ",
+      "telegram_unique_file_id": "AgAD5x0AAsbdcFI",
+      "custom_emoji_id": "5940491750974954983"
+    },
+    {
+      "key": "analysis_ready",
+      "label": "READY",
+      "category": "status",
+      "accent": [
+        39,
+        201,
+        255
+      ],
+      "alt": "🔎",
+      "keywords": [
+        "analyse",
+        "prete",
+        "ready"
+      ],
+      "motion": "target",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/analysis_ready.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-analysis_ready.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 30163,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAduw0z4r_kJxRUF0W6mOQYljAAJqIAACkcFxUuTBjjSWyy4hPQQ",
+      "telegram_unique_file_id": "AgADaiAAApHBcVI",
+      "custom_emoji_id": "5940742211992821866"
+    },
+    {
+      "key": "alert",
+      "label": "ALERT",
+      "category": "status",
+      "accent": [
+        255,
+        71,
+        87
+      ],
+      "alt": "🚨",
+      "keywords": [
+        "alerte",
+        "signal",
+        "urgent"
+      ],
+      "motion": "flash",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/alert.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-alert.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 29748,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAikwDju68wFqWJQ1DLuMCKs5AAIWHgAC_X5xUhCtMsBr3udOPQQ",
+      "telegram_unique_file_id": "AgADFh4AAv1-cVI",
+      "custom_emoji_id": "5940669008570228246"
+    },
+    {
+      "key": "live",
+      "label": "LIVE",
+      "category": "status",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "alt": "🔴",
+      "keywords": [
+        "live",
+        "direct",
+        "maintenant"
+      ],
+      "motion": "pulse",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/live.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-live.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 23631,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAi0kW2mZL6c6pLhPk3ZyDUEvAAL7HQACIIZwUrTHUscvppV_PQQ",
+      "telegram_unique_file_id": "AgAD-x0AAiCGcFI",
+      "custom_emoji_id": "5940395380498767355"
+    },
+    {
+      "key": "victory",
+      "label": "WIN",
+      "category": "status",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "alt": "🏆",
+      "keywords": [
+        "victoire",
+        "win",
+        "objectif"
+      ],
+      "motion": "burst",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/victory.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-victory.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 35778,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAi-tobK9WjFmZy2ch284uPW1AAKQIQACihdxUqK8uPTytI1IPQQ",
+      "telegram_unique_file_id": "AgADkCEAAooXcVI",
+      "custom_emoji_id": "5940555264951329168"
+    },
+    {
+      "key": "bull_curve",
+      "label": "UP",
+      "category": "chart",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "alt": "📈",
+      "keywords": [
+        "courbe",
+        "hausse",
+        "bullish"
+      ],
+      "motion": "bull_curve",
+      "visual": "bull_curve",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/bull_curve.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-bull_curve.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 27038,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAjL1Lj04ce7JUO5f-kuK4BiuAAKIHwACQkxxUuQQUo-QhPYcPQQ",
+      "telegram_unique_file_id": "AgADiB8AAkJMcVI",
+      "custom_emoji_id": "5940613229829955464"
+    },
+    {
+      "key": "bear_curve",
+      "label": "DN",
+      "category": "chart",
+      "accent": [
+        255,
+        71,
+        87
+      ],
+      "alt": "📉",
+      "keywords": [
+        "courbe",
+        "baisse",
+        "bearish"
+      ],
+      "motion": "bear_curve",
+      "visual": "bear_curve",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/bear_curve.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-bear_curve.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 25009,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAj9CowrvgYIeEDGIl-B6KSAMAAJeKwACTFZxUloBNuqA1A88PQQ",
+      "telegram_unique_file_id": "AgADXisAAkxWcVI",
+      "custom_emoji_id": "5940624267895909214"
+    },
+    {
+      "key": "breakout",
+      "label": "BOS",
+      "category": "chart",
+      "accent": [
+        39,
+        201,
+        255
+      ],
+      "alt": "🚀",
+      "keywords": [
+        "breakout",
+        "cassure",
+        "bos"
+      ],
+      "motion": "breakout",
+      "visual": "breakout",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/breakout.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-breakout.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 28491,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAkHxjqp20f4W4xgnPHgVHg-jAALfHQACS8RxUsaOQ7BOA_N3PQQ",
+      "telegram_unique_file_id": "AgAD3x0AAkvEcVI",
+      "custom_emoji_id": "5940745209879993823"
+    },
+    {
+      "key": "retest",
+      "label": "RT",
+      "category": "chart",
+      "accent": [
+        255,
+        177,
+        34
+      ],
+      "alt": "🔁",
+      "keywords": [
+        "retest",
+        "niveau",
+        "confirmation"
+      ],
+      "motion": "retest",
+      "visual": "retest",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/retest.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-retest.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 29297,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAkMj-yUZ4V0zmdXSS01jsmOsAAIsIwACITdwUkXbkc2-G0RvPQQ",
+      "telegram_unique_file_id": "AgADLCMAAiE3cFI",
+      "custom_emoji_id": "5940308523375141676"
+    },
+    {
+      "key": "liquidity_sweep",
+      "label": "LQ",
+      "category": "chart",
+      "accent": [
+        151,
+        105,
+        255
+      ],
+      "alt": "💧",
+      "keywords": [
+        "liquidite",
+        "sweep",
+        "chasse"
+      ],
+      "motion": "liquidity",
+      "visual": "liquidity",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/liquidity_sweep.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-liquidity_sweep.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 25946,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAkpQkSrU4EAyTqGG0S840aG4AAL8HgACqixxUhreKZdHke28PQQ",
+      "telegram_unique_file_id": "AgAD_B4AAqoscVI",
+      "custom_emoji_id": "5940578492134465276"
+    },
+    {
+      "key": "range_market",
+      "label": "RNG",
+      "category": "chart",
+      "accent": [
+        76,
+        132,
+        255
+      ],
+      "alt": "↔️",
+      "keywords": [
+        "range",
+        "consolidation",
+        "lateral"
+      ],
+      "motion": "range",
+      "visual": "range",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/range_market.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-range_market.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 27070,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAkww2Xs-lbY5pk3TsirhUfDFAAISIAACCklxUhqZzF7UsjQlPQQ",
+      "telegram_unique_file_id": "AgADEiAAAgpJcVI",
+      "custom_emoji_id": "5940609690776903698"
+    },
+    {
+      "key": "reversal",
+      "label": "REV",
+      "category": "chart",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "alt": "↩️",
+      "keywords": [
+        "retournement",
+        "reversal",
+        "pivot"
+      ],
+      "motion": "reversal",
+      "visual": "reversal",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/reversal.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-reversal.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 26111,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAk4jL2T09wT2nQMmFbW5qwhDAAL1JwACjzpwUr-YaSKiGu9HPQQ",
+      "telegram_unique_file_id": "AgAD9ScAAo86cFI",
+      "custom_emoji_id": "5940312294356428789"
+    },
+    {
+      "key": "impulse",
+      "label": "IMP",
+      "category": "chart",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "alt": "⚡",
+      "keywords": [
+        "impulsion",
+        "momentum",
+        "acceleration"
+      ],
+      "motion": "impulse",
+      "visual": "impulse",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/impulse.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-impulse.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 26129,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAlFo4vp3bt2mynd5TwkxLoAhAAIoIAAC1a9xUmiiFKoG1m4ZPQQ",
+      "telegram_unique_file_id": "AgADKCAAAtWvcVI",
+      "custom_emoji_id": "5940722712841297960"
+    },
+    {
+      "key": "trendline",
+      "label": "TL",
+      "category": "chart",
+      "accent": [
+        39,
+        220,
+        174
+      ],
+      "alt": "📏",
+      "keywords": [
+        "tendance",
+        "trendline",
+        "structure"
+      ],
+      "motion": "trendline",
+      "visual": "trendline",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/trendline.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-trendline.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 27162,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAlRYwO3kd8wE6jLJL046aHMnAAKfHgAC0JtwUmaei22n0kVSPQQ",
+      "telegram_unique_file_id": "AgADnx4AAtCbcFI",
+      "custom_emoji_id": "5940419226157194911"
+    },
+    {
+      "key": "gold_move",
+      "label": "XAU",
+      "category": "chart",
+      "accent": [
+        255,
+        177,
+        34
+      ],
+      "alt": "🥇",
+      "keywords": [
+        "gold",
+        "xauusd",
+        "courbe"
+      ],
+      "motion": "gold_move",
+      "visual": "gold_move",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/gold_move.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-gold_move.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 28619,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAlk-ZDE-Oj1gq-_-0HC-3AqyAAJnIQACoZJxUq85ey1dFXKZPQQ",
+      "telegram_unique_file_id": "AgADZyEAAqGScVI",
+      "custom_emoji_id": "5940690603665793383"
+    },
+    {
+      "key": "pips_100",
+      "label": "+100",
+      "category": "results",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "alt": "💯",
+      "keywords": [
+        "100 pips",
+        "resultat",
+        "performance"
+      ],
+      "motion": "bull_curve",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/pips_100.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-pips_100.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 25015,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAltrdf-g-n-eG5KyLl8GwAPoAAI1HQACdthwUpXcXrkzzVKdPQQ",
+      "telegram_unique_file_id": "AgADNR0AAnbYcFI",
+      "custom_emoji_id": "5940485909819432245"
+    },
+    {
+      "key": "pips_200",
+      "label": "+200",
+      "category": "results",
+      "accent": [
+        39,
+        220,
+        174
+      ],
+      "alt": "🚀",
+      "keywords": [
+        "200 pips",
+        "resultat",
+        "performance"
+      ],
+      "motion": "bull_curve",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/pips_200.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-pips_200.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 25293,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAqiz-9-v4bL09EKzm4qjkAF5AAKLHgACy8twUt9Ft87qy-VzPQQ",
+      "telegram_unique_file_id": "AgADix4AAsvLcFI",
+      "custom_emoji_id": "5940471981240491659"
+    },
+    {
+      "key": "pips_500",
+      "label": "+500",
+      "category": "results",
+      "accent": [
+        255,
+        177,
+        34
+      ],
+      "alt": "🏆",
+      "keywords": [
+        "500 pips",
+        "resultat",
+        "performance"
+      ],
+      "motion": "burst",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/pips_500.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-pips_500.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 37295,
+      "telegram_file_id": "CAACAgQAAxUAAWrOArAh2liHDZ6gPy-YVQaKwg58AALfGwAC2chxUp7tUAaHnWuNPQQ",
+      "telegram_unique_file_id": "AgAD3xsAAtnIcVI",
+      "custom_emoji_id": "5940750217811860447"
+    },
+    {
+      "key": "pips_1000",
+      "label": "+1K",
+      "category": "results",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "alt": "💎",
+      "keywords": [
+        "1000 pips",
+        "resultat",
+        "performance"
+      ],
+      "motion": "burst",
+      "kind": "emoji",
+      "file": "static/telegram-assets/bectanse-motion-v1/emoji/pips_1000.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/emoji-pips_1000.png",
+      "width": 100,
+      "height": 100,
+      "duration_seconds": 1.5,
+      "fps": 30,
+      "bytes": 35026,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAtEWPj-Hx4P9n_1-aVF97BHqAAKgIAACf41wUgABNssh0qD_5j0E",
+      "telegram_unique_file_id": "AgADoCAAAn-NcFI",
+      "custom_emoji_id": "5940403485102055584"
+    }
+  ],
+  "stickers": [
+    {
+      "key": "join_academy",
+      "text": "REJOINS\nBECTANSE ACADÉMIE",
+      "sub": "Le prochain niveau commence maintenant",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "emoji": "🚀",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/join_academy.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-join_academy.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 72350,
+      "telegram_file_id": "CAACAgQAAxUAAWrN5vY2iYuZnXN5f5dF4AQulj7wAAL4HwACeM9xUsalnJdHE96KPQQ",
+      "telegram_unique_file_id": "AgAD-B8AAnjPcVI"
+    },
+    {
+      "key": "discover_program",
+      "text": "DÉCOUVRE\nLE PROGRAMME",
+      "sub": "Une méthode claire pour progresser",
+      "accent": [
+        255,
+        177,
+        34
+      ],
+      "emoji": "🎓",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/discover_program.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-discover_program.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 70526,
+      "telegram_file_id": "CAACAgQAAxUAAWrN5wygEsVjDU-5rLrmMY8D45f8AAILIwACRvJxUvZ92xBXue4UPQQ",
+      "telegram_unique_file_id": "AgADCyMAAkbycVI"
+    },
+    {
+      "key": "view_plan",
+      "text": "VOIR LE PLAN\nDU JOUR",
+      "sub": "Contexte • niveaux • invalidation",
+      "accent": [
+        39,
+        201,
+        255
+      ],
+      "emoji": "🗺️",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/view_plan.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-view_plan.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 65923,
+      "telegram_file_id": "CAACAgQAAxUAAWrN52Olr2hmMVZIvJfjgSPfe909AAKJHAAC6nNxUgHMi4BPZTxyPQQ",
+      "telegram_unique_file_id": "AgADiRwAAupzcVI"
+    },
+    {
+      "key": "member_space",
+      "text": "OUVRE TON\nESPACE MEMBRE",
+      "sub": "Tes outils sont prêts",
+      "accent": [
+        151,
+        105,
+        255
+      ],
+      "emoji": "🔐",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/member_space.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-member_space.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 66571,
+      "telegram_file_id": "CAACAgQAAxUAAWrN53P15DrHtKt98ECS-Vens9diAALdIQACdE5wUiJt2vUbVY1WPQQ",
+      "telegram_unique_file_id": "AgAD3SEAAnROcFI"
+    },
+    {
+      "key": "join_live",
+      "text": "REJOINS\nLE LIVE",
+      "sub": "On prépare le marché ensemble",
+      "accent": [
+        255,
+        71,
+        87
+      ],
+      "emoji": "🔴",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/join_live.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-join_live.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 63342,
+      "telegram_file_id": "CAACAgQAAxUAAWrN57JdeS4QCnfyp3zb7Lc97VejAAIpTwAC_nRxUuwOBDIzVsupPQQ",
+      "telegram_unique_file_id": "AgADKU8AAv50cVI"
+    },
+    {
+      "key": "analysis_available",
+      "text": "ANALYSE\nDISPONIBLE",
+      "sub": "Lis le contexte avant de cliquer",
+      "accent": [
+        39,
+        201,
+        255
+      ],
+      "emoji": "🔎",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/analysis_available.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-analysis_available.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 66780,
+      "telegram_file_id": "CAACAgQAAxUAAWrN57cgzcbb5onlRVd8LBYPMYAkAAKFHwACN8toUpWzIHKySxPZPQQ",
+      "telegram_unique_file_id": "AgADhR8AAjfLaFI"
+    },
+    {
+      "key": "new_alert",
+      "text": "NOUVELLE ALERTE\nDISPONIBLE",
+      "sub": "Vérifie ton plan avant l’exécution",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "emoji": "🚨",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/new_alert.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-new_alert.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 70686,
+      "telegram_file_id": "CAACAgQAAxUAAWrN6BAwwmvn60ypQ5vFG5uvTn7zAAJBJwACgKtxUrotqmMdAjYEPQQ",
+      "telegram_unique_file_id": "AgADQScAAoCrcVI"
+    },
+    {
+      "key": "daily_quiz",
+      "text": "QUIZ\nDU JOUR",
+      "sub": "Teste ta lecture du marché",
+      "accent": [
+        151,
+        105,
+        255
+      ],
+      "emoji": "❓",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/daily_quiz.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-daily_quiz.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 60313,
+      "telegram_file_id": "CAACAgQAAxUAAWrN6BxBz1iqjXrxhlUQPZ3JhMk6AAIwIAACu59wUpxAaJwyObSSPQQ",
+      "telegram_unique_file_id": "AgADMCAAArufcFI"
+    },
+    {
+      "key": "open_journal",
+      "text": "OUVRE TON\nJOURNAL",
+      "sub": "Le progrès commence au débrief",
+      "accent": [
+        76,
+        132,
+        255
+      ],
+      "emoji": "📓",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/open_journal.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-open_journal.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 65435,
+      "telegram_file_id": "CAACAgQAAxUAAWrN6KhvThGbuw3KKxdOONkE0AEPAAIzHgACq0twUjfEVrc_m-M9PQQ",
+      "telegram_unique_file_id": "AgADMx4AAqtLcFI"
+    },
+    {
+      "key": "protect_capital",
+      "text": "PROTÈGE TON\nCAPITAL",
+      "sub": "Le risque se décide avant l’entrée",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "emoji": "🛡️",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/protect_capital.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-protect_capital.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 65902,
+      "telegram_file_id": "CAACAgQAAxUAAWrN6TO1t2IrK40kZ_KY40N0iA0UAAKiHwACvB9xUqyTyYRn5SvGPQQ",
+      "telegram_unique_file_id": "AgADoh8AArwfcVI"
+    },
+    {
+      "key": "contact_support",
+      "text": "PARLE AU\nSUPPORT",
+      "sub": "Une question • une réponse claire",
+      "accent": [
+        39,
+        220,
+        174
+      ],
+      "emoji": "💬",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/contact_support.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-contact_support.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 64161,
+      "telegram_file_id": "CAACAgQAAxUAAWrN6TbS8MOnGnXOt-Ahv9z3AphUAAJUHwACaJlxUi9ohul-ZLmqPQQ",
+      "telegram_unique_file_id": "AgADVB8AAmiZcVI"
+    },
+    {
+      "key": "start_week",
+      "text": "COMMENCE\nCETTE SEMAINE",
+      "sub": "Ta décision se prend aujourd’hui",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "emoji": "⚡",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/start_week.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-start_week.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 70070,
+      "telegram_file_id": "CAACAgQAAxUAAWrN6Uerh4A4jarALqGaobGRsJMpAAJmHgACLy5xUlhr-lw2Tn43PQQ",
+      "telegram_unique_file_id": "AgADZh4AAi8ucVI"
+    },
+    {
+      "key": "access_bectanse",
+      "text": "ACCÈDE À BECTANSE",
+      "sub": "L’accès commence ici",
+      "accent": [
+        255,
+        177,
+        34
+      ],
+      "emoji": "🔑",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/access_bectanse.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-access_bectanse.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 38061,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAyCmN7L47c-z-UbjPG4mNvVzAAK-HwACBMdxUtjC7mt9OOfjPQQ",
+      "telegram_unique_file_id": "AgADvh8AAgTHcVI"
+    },
+    {
+      "key": "join_academy_banner",
+      "text": "REJOINS L’ACADÉMIE",
+      "sub": "Passe au niveau supérieur",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "emoji": "🚀",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/join_academy_banner.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-join_academy_banner.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 37699,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAytkGLm9PkmbsiSawTjs3P84AAKSIQACKNxxUqwZbwABwl39uD0E",
+      "telegram_unique_file_id": "AgADkiEAAijccVI"
+    },
+    {
+      "key": "become_member",
+      "text": "DEVIENS MEMBRE",
+      "sub": "Entre dans l’écosystème Bectanse",
+      "accent": [
+        255,
+        177,
+        34
+      ],
+      "emoji": "💎",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/become_member.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-become_member.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 39328,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAy4ZzEVUcr6Ru1SfmwqSGV1uAAK7IQAC-EdwUtTwZw5_HHAXPQQ",
+      "telegram_unique_file_id": "AgADuyEAAvhHcFI"
+    },
+    {
+      "key": "start_here",
+      "text": "COMMENCE ICI",
+      "sub": "Ta première décision",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "emoji": "🎓",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/start_here.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-start_here.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 37095,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAzHTLgABDFp5GWXj7AjSg7JrrwACUB4AAlimcFKDMCZAAAFm5Ok9BA",
+      "telegram_unique_file_id": "AgADUB4AAlimcFI"
+    },
+    {
+      "key": "tp_validated",
+      "text": "TP VALIDÉ",
+      "sub": "Objectif atteint",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "emoji": "✅",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/tp_validated.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-tp_validated.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 35523,
+      "telegram_file_id": "CAACAgQAAxUAAWrOAzOYSLC6J-2e2WWfW6-JXARFAAKhIAACnXlxUqpm81IMphmyPQQ",
+      "telegram_unique_file_id": "AgADoSAAAp15cVI"
+    },
+    {
+      "key": "sl_secured",
+      "text": "SL SÉCURISÉ",
+      "sub": "Le risque reste maîtrisé",
+      "accent": [
+        255,
+        71,
+        87
+      ],
+      "emoji": "🛡️",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/sl_secured.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-sl_secured.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 36654,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA4HuqoL_JT3Ohva1G2T1l7h-AAIsHQACy-NwUpoWxoxgMOQ0PQQ",
+      "telegram_unique_file_id": "AgADLB0AAsvjcFI"
+    },
+    {
+      "key": "daily_plan_banner",
+      "text": "PLAN DU JOUR",
+      "sub": "Contexte avant exécution",
+      "accent": [
+        39,
+        201,
+        255
+      ],
+      "emoji": "🗺️",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/daily_plan_banner.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-daily_plan_banner.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 37852,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA8jPBAVCWu_CJ9aYZORYJfA0AAIrIQACNBtwUiHUYzPK8jRcPQQ",
+      "telegram_unique_file_id": "AgADKyEAAjQbcFI"
+    },
+    {
+      "key": "alert_active",
+      "text": "ALERTE ACTIVE",
+      "sub": "Vérifie ton plan",
+      "accent": [
+        255,
+        71,
+        87
+      ],
+      "emoji": "🚨",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/alert_active.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-alert_active.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 35947,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA8uGw481lJnGqturi88xbNgeAAJpIwACO2JwUkLWm3Zt3JdoPQQ",
+      "telegram_unique_file_id": "AgADaSMAAjticFI"
+    },
+    {
+      "key": "market_open_banner",
+      "text": "MARCHÉ OUVERT",
+      "sub": "Le mouvement commence",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "emoji": "🔔",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/market_open_banner.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-market_open_banner.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 37148,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA9GVdF-hpuzl7L2Ie6fT2WVlAALrGQACCXdwUlXegtDS0LLzPQQ",
+      "telegram_unique_file_id": "AgAD6xkAAgl3cFI"
+    },
+    {
+      "key": "london_session_banner",
+      "text": "SESSION LONDRES",
+      "sub": "Lis la structure",
+      "accent": [
+        39,
+        201,
+        255
+      ],
+      "emoji": "🇬🇧",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/london_session_banner.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-london_session_banner.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 36974,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA9NgfHyWOhF-htorREaebL7vAALVIAACYvxxUptu3U0FxgWzPQQ",
+      "telegram_unique_file_id": "AgAD1SAAAmL8cVI"
+    },
+    {
+      "key": "us_session_banner",
+      "text": "SESSION US",
+      "sub": "Volatilité en approche",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "emoji": "🇺🇸",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/us_session_banner.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-us_session_banner.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 37512,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA9bZWk-0wqW5tQwX3IxYF04TAAKAIgAC4e9xUm9BWn2VVkt9PQQ",
+      "telegram_unique_file_id": "AgADgCIAAuHvcVI"
+    },
+    {
+      "key": "xau_analysis_banner",
+      "text": "ANALYSE XAUUSD",
+      "sub": "Le contexte est disponible",
+      "accent": [
+        255,
+        177,
+        34
+      ],
+      "emoji": "🥇",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/xau_analysis_banner.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-xau_analysis_banner.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 39275,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA9lFqtkGg7S-S2kyjWxLqs1mAAIUHwAC0vBwUmwQ5-E6A9jtPQQ",
+      "telegram_unique_file_id": "AgADFB8AAtLwcFI"
+    },
+    {
+      "key": "target_reached",
+      "text": "OBJECTIF ATTEINT",
+      "sub": "Le plan a parlé",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "emoji": "🎯",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/target_reached.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-target_reached.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 35216,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA915rdcZhDsTo5bhlu096gsEAAJkIgAC8fNxUoxZS9PaxvXrPQQ",
+      "telegram_unique_file_id": "AgADZCIAAvHzcVI"
+    },
+    {
+      "key": "stay_disciplined",
+      "text": "RESTE DISCIPLINÉ",
+      "sub": "Le processus avant l’émotion",
+      "accent": [
+        151,
+        105,
+        255
+      ],
+      "emoji": "🧠",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/stay_disciplined.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-stay_disciplined.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 36730,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA-A4GRi4-OputycUiUUR64ZQAAIeHwACl4pwUjJITbRAA3SZPQQ",
+      "telegram_unique_file_id": "AgADHh8AApeKcFI"
+    },
+    {
+      "key": "risk_mastered",
+      "text": "RISQUE MAÎTRISÉ",
+      "sub": "Protège ton capital",
+      "accent": [
+        39,
+        220,
+        174
+      ],
+      "emoji": "🛡️",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/risk_mastered.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-risk_mastered.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 36663,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA-OHdpoSbnZ1XUSvIOQKoq6WAAKhHQACj-JxUuF7frc-Bt7FPQQ",
+      "telegram_unique_file_id": "AgADoR0AAo_icVI"
+    },
+    {
+      "key": "live_now_banner",
+      "text": "LIVE MAINTENANT",
+      "sub": "Rejoins le desk",
+      "accent": [
+        255,
+        71,
+        87
+      ],
+      "emoji": "🔴",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/live_now_banner.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-live_now_banner.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 35611,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA-WZ5eQxJH9qnKHxs6ANQDsKAAL6HQACNq1xUi9LzVLRbj5oPQQ",
+      "telegram_unique_file_id": "AgAD-h0AAjatcVI"
+    },
+    {
+      "key": "take_action",
+      "text": "PASSE À L’ACTION",
+      "sub": "Le prochain niveau se décide maintenant",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "emoji": "⚡",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/take_action.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-take_action.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 38043,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA-t3EgQXz7N5VLIOqevCfTHbAAI_HAACJvJwUgp8CW2B6pPXPQQ",
+      "telegram_unique_file_id": "AgADPxwAAibycFI"
+    },
+    {
+      "key": "access_vip",
+      "text": "ACCÈDE AU VIP",
+      "sub": "Entre dans le Trading Desk",
+      "accent": [
+        151,
+        105,
+        255
+      ],
+      "emoji": "👑",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/access_vip.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-access_vip.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 36444,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA-61Q4oPEF4tkWg7v9_gTRMiAAJSHgACsWRxUpQimkOmXWU_PQQ",
+      "telegram_unique_file_id": "AgADUh4AArFkcVI"
+    },
+    {
+      "key": "pips_100_banner",
+      "text": "+100 PIPS",
+      "sub": "Objectif validé",
+      "accent": [
+        43,
+        218,
+        125
+      ],
+      "emoji": "💯",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/pips_100_banner.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-pips_100_banner.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 35395,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA_DEtutpcJYLtKj_SA5pBVlcAALBHAACrSpxUpH7Qt3fe-7JPQQ",
+      "telegram_unique_file_id": "AgADwRwAAq0qcVI"
+    },
+    {
+      "key": "pips_200_banner",
+      "text": "+200 PIPS",
+      "sub": "Le plan a parlé",
+      "accent": [
+        39,
+        220,
+        174
+      ],
+      "emoji": "🚀",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/pips_200_banner.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-pips_200_banner.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 35391,
+      "telegram_file_id": "CAACAgQAAxUAAWrOA_K3OMNNFVJ8Rg3rxf9AAgOWAAKCIAACs9txUsseRIqnHKjIPQQ",
+      "telegram_unique_file_id": "AgADgiAAArPbcVI"
+    },
+    {
+      "key": "pips_500_banner",
+      "text": "+500 PIPS",
+      "sub": "Exécution de haut niveau",
+      "accent": [
+        255,
+        177,
+        34
+      ],
+      "emoji": "🏆",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/pips_500_banner.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-pips_500_banner.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 38138,
+      "telegram_file_id": "CAACAgQAAxUAAWrOBDcI000Xja-ymD_6gSWMvjbyAAJUHgACvR9xUvvvpC8ZyspjPQQ",
+      "telegram_unique_file_id": "AgADVB4AAr0fcVI"
+    },
+    {
+      "key": "pips_1000_banner",
+      "text": "+1 000 PIPS",
+      "sub": "Performance Bectanse",
+      "accent": [
+        255,
+        91,
+        0
+      ],
+      "emoji": "💎",
+      "style": "banner",
+      "kind": "sticker",
+      "file": "static/telegram-assets/bectanse-motion-v1/stickers/pips_1000_banner.webm",
+      "preview": "static/telegram-assets/bectanse-motion-v1/previews/sticker-pips_1000_banner.png",
+      "width": 512,
+      "height": 512,
+      "duration_seconds": 1.8,
+      "fps": 30,
+      "bytes": 36776,
+      "telegram_file_id": "CAACAgQAAxUAAWrOBEC5uGPJ9QsXyB8LYdCvglMTAAKYIgACz89wUmkzs1xFPB6MPQQ",
+      "telegram_unique_file_id": "AgADmCIAAs_PcFI"
+    }
+  ],
+  "provenance": {
+    "builder": "scripts/build_bectanse_motion_pack.py",
+    "logo": "static/icons/bectanse-app-icon-master.png",
+    "method": "deterministic Pillow composition + FFmpeg VP9 alpha export",
+    "motion": "protected-copy premium loop: rim light, market curve, candle pulse, metallic sweep"
+  }
+}

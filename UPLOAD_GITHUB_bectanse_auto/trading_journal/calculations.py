@@ -76,7 +76,15 @@ def _finalize_trade(account_id: int, position_id: int, rows: list[dict], entries
     }
 
 
-def reconstruct_positions(deals: list[dict]) -> list[dict]:
+def _deal_identity(row: dict) -> tuple[int, int]:
+    account_id = int(row.get("trading_account_id") or 0)
+    ticket = int(row.get("mt5_deal_ticket") or 0)
+    return account_id, ticket if ticket > 0 else id(row)
+
+
+def reconstruct_positions(
+    deals: list[dict], *, matched_exit_keys: set[tuple[int, int]] | None = None
+) -> list[dict]:
     """Build closed trades for hedge/netting accounts without counting partial exits."""
     groups: dict[tuple[int, int], list[dict]] = defaultdict(list)
     for row in deals:
@@ -110,6 +118,8 @@ def reconstruct_positions(deals: list[dict]) -> list[dict]:
             elif entry_type in {"OUT", "OUT_BY"} and open_volume > EPSILON:
                 rows.append(row)
                 exits.append(row)
+                if matched_exit_keys is not None:
+                    matched_exit_keys.add(_deal_identity(row))
                 open_volume -= volume
                 if open_volume <= EPSILON:
                     trades.append(_finalize_trade(account_id, position_id, rows, entries, exits,
@@ -121,6 +131,8 @@ def reconstruct_positions(deals: list[dict]) -> list[dict]:
                 if previous_volume > EPSILON:
                     rows.append(row)
                     exits.append(row)
+                    if matched_exit_keys is not None:
+                        matched_exit_keys.add(_deal_identity(row))
                     trades.append(_finalize_trade(account_id, position_id, rows, entries, exits,
                                                   opened_at or when, when, direction or ("BUY" if deal_type == "SELL" else "SELL")))
                 reverse_volume = max(Decimal("0"), volume - previous_volume)
@@ -151,8 +163,12 @@ def calculate_monthly_pnl(trades: list[dict], timezone_name: str) -> dict[str, D
 
 
 def calendar_summary_from_trades(
-    deals: list[dict], trades: list[dict], timezone_name: str, month: str
+    deals: list[dict], trades: list[dict], timezone_name: str, month: str,
+    *, matched_exit_keys: set[tuple[int, int]] | None = None,
 ) -> dict:
+    if matched_exit_keys is None:
+        matched_exit_keys = set()
+        reconstruct_positions(deals, matched_exit_keys=matched_exit_keys)
     tz = ZoneInfo(validate_timezone(timezone_name))
     daily: dict[str, dict] = defaultdict(lambda: {
         "netPnl": Decimal("0"), "deals": 0, "trades": 0,
@@ -167,22 +183,17 @@ def calendar_summary_from_trades(
             daily[day]["netPnl"] += deal_net_pnl(row)
             if bool(row.get("is_trading_deal", str(row.get("deal_type") or "").upper() in TRADE_TYPES)):
                 daily[day]["deals"] += 1
-                if str(row.get("entry_type") or "").upper() in {"OUT", "OUT_BY", "INOUT"}:
+                if (str(row.get("entry_type") or "").upper() in {"OUT", "OUT_BY", "INOUT"}
+                        and _deal_identity(row) not in matched_exit_keys):
                     key = (
                         int(row.get("trading_account_id") or 0),
                         int(row.get("mt5_position_id") or row.get("mt5_deal_ticket") or 0),
                         day,
                     )
                     exit_groups[key] += deal_net_pnl(row)
-    completed_groups: set[tuple[int, int, str]] = set()
     for trade in trades:
         day = trade["closed_at"].astimezone(tz).date().isoformat()
         if day.startswith(month):
-            completed_groups.add((
-                int(trade.get("trading_account_id") or 0),
-                int(trade.get("position_id") or 0),
-                day,
-            ))
             daily[day]["trades"] += 1
             if trade["net_pnl"] > 0:
                 daily[day]["wins"] += 1
@@ -193,8 +204,6 @@ def calendar_summary_from_trades(
     # MT5 fact and must not disappear from the calendar while reconciliation is
     # catching up. Count that closed position without inventing entry data.
     for key, pnl in exit_groups.items():
-        if key in completed_groups:
-            continue
         day = key[2]
         daily[day]["trades"] += 1
         daily[day]["unmatched"] += 1
@@ -217,8 +226,10 @@ def calendar_summary_from_trades(
 
 
 def calendar_summary(deals: list[dict], timezone_name: str, month: str) -> dict:
+    matched_exit_keys = set()
+    trades = reconstruct_positions(deals, matched_exit_keys=matched_exit_keys)
     return calendar_summary_from_trades(
-        deals, reconstruct_positions(deals), timezone_name, month
+        deals, trades, timezone_name, month, matched_exit_keys=matched_exit_keys
     )
 
 

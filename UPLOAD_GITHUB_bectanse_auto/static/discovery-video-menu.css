@@ -1,0 +1,57 @@
+/* Compact discovery navigation; the authenticated guide keeps its existing UI. */
+#videos .video-section-head::before,.guide-intro::before{content:none!important;display:none!important}
+body.discovery-video-menu-ready #videos .video-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:22px!important;align-items:start}
+body.discovery-video-menu-ready #videos .video-menu{display:none!important}
+.discovery-video-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:20px;min-width:0}
+.discovery-video-field{min-width:0}
+.discovery-video-field label{display:block;margin:0 0 8px;color:#574b41;font-size:13px;font-weight:650;line-height:1.4}
+.discovery-video-field select{display:block;width:100%;min-width:0;min-height:56px;padding:13px 38px 13px 16px;background:#fffcf7;color:#231b16;border:1px solid #cfc2b3;border-radius:12px;font:500 15px/1.5 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:pointer;text-overflow:ellipsis}
+.discovery-signup-cta{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:14px 24px;background:#ff7529;color:#1c110a!important;border:1px solid #ff9e65;border-radius:12px;font-size:15px;font-weight:750;line-height:1.5;text-decoration:none;white-space:nowrap;box-shadow:0 8px 22px #b4431718}
+.discovery-signup-cta:hover{background:#ff8b49}
+.discovery-video-field select:focus-visible,.discovery-signup-cta:focus-visible{outline:3px solid #ad3e13;outline-offset:3px}
+body.discovery-video-menu-ready #videos .video-feature{min-width:0;width:100%;max-width:100%}
+@media(max-width:640px){.discovery-video-controls{grid-template-columns:minmax(0,1fr);gap:12px}.discovery-video-field select{font-size:16px}.discovery-signup-cta{width:100%}}
+
+/* Remove remaining editorial section numbers on the discovery page. */
+.after::before,.closing-invitation::before{content:none!important;display:none!important}
+
+/* Tighter section rhythm; keep content, video controls and touch targets intact. */
+body .layout{padding-top:24px!important}
+body .arrival-cinema{padding-top:24px!important;padding-bottom:36px!important;margin-bottom:0!important}
+body #videos{padding-top:40px!important;padding-bottom:40px!important;margin-bottom:0!important}
+body #videos .video-section-head{padding-bottom:24px!important;margin-bottom:24px!important}
+body #videos .video-note{margin-top:20px!important;margin-bottom:0!important}
+body #temoignages{padding-top:40px!important;padding-bottom:32px!important;margin-top:0!important;margin-bottom:0!important}
+body .guide-intro{padding-top:32px!important;padding-bottom:12px!important;margin-top:0!important;margin-bottom:0!important;gap:20px!important}
+body #guide{padding-top:20px!important;padding-bottom:32px!important;margin-top:0!important;margin-bottom:0!important}
+body .after{padding-top:32px!important;padding-bottom:32px!important;margin-top:0!important;margin-bottom:0!important}
+body .after>div{margin-top:0!important}
+body #questions{padding-top:40px!important;padding-bottom:40px!important}
+body .faq-heading{margin-bottom:22px!important}
+body .closing-invitation{padding-top:44px!important;padding-bottom:40px!important;margin-bottom:0!important}
+body .vip-bridge{margin-top:24px!important;margin-bottom:32px!important}
+@media(max-width:700px){
+ body .layout{padding-top:16px!important}
+ body .arrival-cinema{padding-top:16px!important;padding-bottom:28px!important}
+ body #videos{padding-top:28px!important;padding-bottom:28px!important}
+ body #videos .video-section-head{padding-bottom:18px!important;margin-bottom:18px!important}
+ body #videos .video-note{margin-top:16px!important}
+ body #temoignages{padding-top:28px!important;padding-bottom:24px!important}
+ body .guide-intro{padding-top:24px!important;padding-bottom:12px!important;gap:12px!important}
+ body #guide{padding-top:16px!important;padding-bottom:24px!important;gap:16px!important}
+ body .after{padding-top:24px!important;padding-bottom:24px!important;gap:12px!important}
+ body #questions{padding-top:28px!important;padding-bottom:28px!important}
+ body .faq-heading{margin-bottom:18px!important}
+ body .closing-invitation{padding-top:32px!important;padding-bottom:32px!important}
+ body .vip-bridge{margin-top:20px!important;margin-bottom:24px!important}
+}
+
+/* Mobile signup remains reachable without covering the page content. */
+.discovery-mobile-signup{display:none}
+@media(max-width:700px){
+ body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
+ html{scroll-padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+ .discovery-mobile-signup{display:block;position:fixed;z-index:1000;inset:auto 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(10,12,14,.96);border-top:1px solid #ffffff20;box-shadow:0 -6px 24px #0003;backdrop-filter:blur(12px)}
+ .discovery-mobile-signup a{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:12px 16px;border:1px solid #ffab76;border-radius:12px;background:#ff7529;color:#1c110a;font:750 16px/1.4 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-align:center;text-decoration:none;touch-action:manipulation}
+ .discovery-mobile-signup a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+}

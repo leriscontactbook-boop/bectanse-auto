@@ -1,0 +1,41 @@
+"""Fixed codes accepted on the authenticated preparation-failure endpoint."""
+
+PREPARATION_FAILURE_CODES = frozenset({
+    'ACCOUNT_IDENTITY_CHANGED',
+    'BOOTSTRAP_MASTER_NATIVE_EVIDENCE_REQUIRED',
+    'BOOTSTRAP_MASTER_NOT_CONFIGURED',
+    'BOOTSTRAP_SERVER_CLOCK_REQUIRED',
+    'CHECK_UNAVAILABLE',
+    'MASTER_TRANSITION_EXPOSURE_PRESENT',
+    'MASTER_TRANSITION_NATIVE_EVIDENCE_REQUIRED',
+    'MASTER_TRANSITION_NATIVE_FLAT_REQUIRED',
+    'MASTER_TRANSITION_UNSETTLED_OPERATION',
+    'MASTER_TRANSITION_LEDGER_BINDING_CHANGED',
+    'MASTER_TRANSITION_MANIFEST_CHANGED',
+    'MASTER_TRANSITION_IDENTITY_CHANGED',
+    'COLLECTION_FAILED',
+    'DEDICATED_READER_TERMINAL_REQUIRED',
+    'EXECUTOR_MASTER_BINDING_CHANGED',
+    'FIFO_UNSUPPORTED',
+    'HEDGING_REQUIRED',
+    'NATIVE_READER_START_UNCONFIRMED',
+    'NATIVE_READER_SYMBOL_REQUIRED',
+    'PREPARATION_LEASE_LOST',
+    'QUALIFICATION_ARTIFACT_CHANGED',
+    'REAL_ACCOUNT_REQUIRED',
+    'REVIEWED_ACCOUNT_MANIFEST_REQUIRED',
+    'TERMINAL_AUTH_FAILED',
+    'TERMINAL_CONNECTION_FAILED',
+    'TERMINAL_DISCONNECTED',
+    'TERMINAL_IDENTITY_CHANGED',
+    'TERMINAL_STOP_UNCONFIRMED',
+})
+
+
+def supported_observation_modes(value=None):
+    """Negotiate read-only connection adapters, never execution permission."""
+    if value is None:return (2,)
+    if (not isinstance(value,(list,tuple))or any(type(v)is not int for v in value)
+            or len(value)!=len(set(value))or tuple(sorted(value))not in ((2,),(0,2))):
+        raise ValueError('INVALID_OBSERVATION_MODES')
+    return tuple(sorted(value))

@@ -1,0 +1,253 @@
+{
+  "campaign": "Bectanse Market Room — la semaine de l’inflation",
+  "timezone": "Europe/Paris",
+  "channel_id": 1,
+  "channel": "@BECTANSE_ACADEMIE",
+  "website_url": "https://acces.bectanse-academie.com/vip",
+  "support_url": "https://wa.me/15056497950",
+  "visual_base_url": "",
+  "sources": [
+    "https://www.bls.gov/schedule/2026/home.htm",
+    "https://www.census.gov/retail/release_schedule.html",
+    "https://www.eia.gov/petroleum/supply/weekly/schedule.php",
+    "https://www.ons.gov.uk/releases/gdpmonthlyestimateukaugust2026",
+    "https://www.ecb.europa.eu/press/calendars/weekly/html/index.pl.html",
+    "https://www.imf.org/en/meetings/2026/annual",
+    "https://www.stats.gov.cn/english/PressRelease/ReleaseCalendar/202512/t20251226_1962154.html"
+  ],
+  "posts": [
+    {
+      "source_key": "market-room-2026-10-11-1230",
+      "name": "Dimanche — la semaine où l’inflation reprend le contrôle",
+      "scheduled_for": "2026-10-11T12:30:00+02:00",
+      "post_type": "message",
+      "visual": "week-map.jpg",
+      "message": "🗺 *LA SEMAINE COMMENCE ICI*\n\nCette semaine le marché ne va pas manquer de raisons de bouger\n\nMercredi l’inflation américaine peut changer les attentes sur les taux\n\nJeudi on enchaîne PIB britannique, prix producteurs, ventes au détail et pétrole\n\nVendredi l’Europe donnera à son tour son verdict sur l’inflation\n\nLe but n’est pas de deviner chaque mouvement\n\nLe but c’est de savoir quel chiffre regarder, à quelle heure et surtout comment lire la réaction du prix\n\nGarde cette carte avec toi, on va décortiquer la semaine ensemble",
+      "button_text": "VOIR LA MÉTHODE BECTANSE",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-11-2100",
+      "name": "Dimanche soir — commence avec un plan",
+      "scheduled_for": "2026-10-11T21:00:00+02:00",
+      "post_type": "message",
+      "visual": "decision.jpg",
+      "message": "Tu peux encore commencer lundi comme d’habitude\n\nOuvrir les graphiques, chercher une entrée et espérer que le marché te donne raison\n\nOu tu peux commencer avec un plan\n\nSavoir ce qui peut déplacer l’or, quand rester patient et pourquoi certaines bougies ne méritent aucune réaction\n\nLa différence ne se joue pas sur un indicateur magique\n\nElle se joue dans la manière dont tu prépares tes décisions\n\nDemain on démarre proprement",
+      "button_text": "COMMENCER AVEC UN PLAN",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-12-0900",
+      "name": "Lundi — quand la liquidité change le marché",
+      "scheduled_for": "2026-10-12T09:00:00+02:00",
+      "post_type": "message",
+      "visual": "liquidity.jpg",
+      "message": "*AUJOURD’HUI LE MARCHÉ PEUT BOUGER DIFFÉREMMENT*\n\nLe marché obligataire américain est fermé alors que Wall Street reste ouverte\n\nÇa peut donner moins de profondeur sur certains marchés et des mouvements qui paraissent plus propres qu’ils ne le sont réellement\n\nUne accélération n’est pas automatiquement une confirmation\n\nAujourd’hui observe surtout trois choses\n\n• la qualité de la cassure\n• le retour ou non dans la zone\n• la réaction du dollar quand les États-Unis entrent en séance\n\nMoins de liquidité demande plus de patience, pas plus de trades",
+      "button_text": "APPRENDRE À LIRE LE MARCHÉ",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-12-2100",
+      "name": "Lundi soir — la discipline avant l’action",
+      "scheduled_for": "2026-10-12T21:00:00+02:00",
+      "post_type": "message",
+      "visual": "discipline.jpg",
+      "message": "Le marché ne te paie pas parce que tu as été actif toute la journée\n\nIl te paie quand ta décision était claire, ton risque maîtrisé et ton scénario respecté\n\nParfois le meilleur trade de la journée c’est celui que tu as refusé\n\nC’est moins spectaculaire qu’une capture de gains\n\nMais c’est exactement comme ça qu’on construit quelque chose qui dure\n\nDemain on parlera des risques que le marché voit… et de ceux qu’il préfère ignorer",
+      "button_text": "STRUCTURER MON TRADING",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-13-0900",
+      "name": "Mardi — les risques cachés derrière la résilience",
+      "scheduled_for": "2026-10-13T09:00:00+02:00",
+      "post_type": "message",
+      "visual": "systemic-risk.jpg",
+      "message": "*LE MARCHÉ PEUT PARAÎTRE SOLIDE ET RESTER FRAGILE*\n\nLe FMI ouvre aujourd’hui son grand rapport sur la stabilité financière mondiale\n\nLe sujet est simple à comprendre\n\nLes marchés ont résisté, mais certaines vulnérabilités continuent de grossir sous la surface\n\nDette, valorisations élevées, liquidité et effets de levier peuvent rester invisibles jusqu’au moment où tout le monde cherche la sortie en même temps\n\nPour un trader la leçon est importante\n\nNe confonds jamais calme et absence de risque\n\nQuand le marché devient trop sûr de lui, la gestion du risque devient encore plus précieuse",
+      "button_text": "VOIR LE CADRE BECTANSE",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-13-1830",
+      "name": "Mardi — quiz inflation et or",
+      "scheduled_for": "2026-10-13T18:30:00+02:00",
+      "post_type": "quiz",
+      "poll_question": "Pourquoi le CPI américain peut-il déplacer fortement l’or ?",
+      "poll_options": [
+        "Parce qu’il change les attentes sur les taux et le dollar",
+        "Parce qu’il modifie directement la production des mines",
+        "Parce que le marché de l’or ferme après sa publication"
+      ],
+      "poll_correct_option_ids": [0],
+      "poll_explanation": "Le CPI influence les anticipations de taux, les rendements obligataires et le dollar. Ces trois éléments peuvent modifier rapidement l’attrait de l’or.",
+      "poll_anonymous": true,
+      "poll_multiple": false
+    },
+    {
+      "source_key": "market-room-2026-10-13-2100",
+      "name": "Mardi soir — comprendre avant de cliquer",
+      "scheduled_for": "2026-10-13T21:00:00+02:00",
+      "post_type": "message",
+      "visual": "method.jpg",
+      "message": "Demain à 14h30 beaucoup de personnes vont regarder la même bougie\n\nTrès peu sauront vraiment ce qu’elles attendent\n\nUn trader préparé ne cherche pas seulement si le chiffre est bon ou mauvais\n\nIl regarde l’écart avec les attentes, la réaction du dollar, les rendements et surtout la capacité du prix à tenir son mouvement\n\nC’est là que la méthode fait la différence\n\nPas pour prédire l’avenir\n\nPour éviter de prendre une décision vide de sens",
+      "button_text": "DÉCOUVRIR LA MÉTHODE",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-14-1345",
+      "name": "Mercredi — CPI américain à 14h30",
+      "scheduled_for": "2026-10-14T13:45:00+02:00",
+      "post_type": "message",
+      "visual": "cpi-gold.jpg",
+      "message": "*CPI AMÉRICAIN À 14H30*\n\nC’est le rendez-vous le plus sensible de la semaine pour l’or et le dollar\n\nAvant la publication ne cherche pas à avoir raison trop tôt\n\nPrépare plutôt trois scénarios\n\n• inflation plus forte que prévu, pression possible sur l’or via les taux et le dollar\n• inflation plus faible, détente possible sur les rendements\n• chiffre proche des attentes, réaction plus technique et parfois trompeuse\n\nDans tous les cas la première bougie ne suffit pas\n\nCe qui compte c’est ce que le marché accepte après le choc initial",
+      "button_text": "VOIR LE PLAN CPI",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-14-1630",
+      "name": "Mercredi — ne cours pas derrière la première bougie",
+      "scheduled_for": "2026-10-14T16:30:00+02:00",
+      "post_type": "message",
+      "visual": "price-reaction.jpg",
+      "message": "La publication est passée\n\nMaintenant oublie la vitesse de la première bougie et regarde la qualité de la réaction\n\nEst-ce que le prix tient au-dessus de la zone cassée\n\nEst-ce qu’il réintègre immédiatement\n\nEst-ce que le dollar confirme le mouvement\n\nEst-ce que les acheteurs ou les vendeurs défendent réellement le niveau\n\nLe chiffre déclenche le mouvement\n\nMais c’est le comportement du prix qui te dit si le marché y croit",
+      "button_text": "APPRENDRE À LIRE LA RÉACTION",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-14-2100",
+      "name": "Mercredi soir — les données ne remplacent pas la méthode",
+      "scheduled_for": "2026-10-14T21:00:00+02:00",
+      "post_type": "message",
+      "visual": "decision.jpg",
+      "message": "Tu peux connaître le chiffre avant tout le monde et quand même perdre\n\nParce qu’une donnée ne te donne ni ton entrée, ni ton invalidation, ni ton risque\n\nL’information devient utile seulement quand elle entre dans un processus\n\nContexte\nNiveau\nRéaction\nDécision\n\nSi l’un de ces éléments manque, tu ne trades pas une opportunité\n\nTu trades une émotion",
+      "button_text": "SORTIR DU TRADING ÉMOTIONNEL",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-15-0740",
+      "name": "Jeudi — PIB britannique à 8h",
+      "scheduled_for": "2026-10-15T07:40:00+02:00",
+      "post_type": "message",
+      "visual": "uk-gdp.jpg",
+      "message": "*PIB BRITANNIQUE À 8H*\n\nLa livre peut devenir plus nerveuse dès le début de la session européenne\n\nUn chiffre supérieur aux attentes ne garantit pas une hausse durable de GBP\n\nLe marché va aussi regarder les révisions et la composition de la croissance\n\nSi tu trades la livre ce matin, laisse le prix montrer s’il accepte réellement la nouvelle information\n\nPas besoin de gagner la première minute\n\nIl faut surtout éviter de perdre sur une réaction qui se retourne aussitôt",
+      "button_text": "PRÉPARER MA SESSION",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-15-1345",
+      "name": "Jeudi — double choc américain à 14h30",
+      "scheduled_for": "2026-10-15T13:45:00+02:00",
+      "post_type": "message",
+      "visual": "triple-data.jpg",
+      "message": "*DOUBLE PUBLICATION US À 14H30*\n\nLes prix producteurs vont parler d’inflation\nLes ventes au détail vont parler de consommation\n\nLes deux chiffres peuvent raconter la même histoire… ou envoyer des signaux opposés\n\nInflation forte et consommation solide peuvent maintenir la pression sur les taux\n\nConsommation faible et prix plus calmes peuvent changer rapidement le ton du dollar\n\nAujourd’hui ne lis pas une donnée isolée\n\nLis la combinaison et regarde ensuite ce que l’or accepte de faire",
+      "button_text": "VOIR LE PLAN DE 14H30",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-15-1745",
+      "name": "Jeudi — pétrole à 18h",
+      "scheduled_for": "2026-10-15T17:45:00+02:00",
+      "post_type": "message",
+      "visual": "oil-eia.jpg",
+      "message": "*STOCKS DE PÉTROLE US À 18H*\n\nLa publication arrive un jour plus tard que d’habitude à cause du calendrier américain\n\nUne baisse des stocks peut soutenir le pétrole si la demande paraît solide\n\nUne hausse importante peut au contraire peser sur le prix\n\nMais le contexte géopolitique et les attentes sur l’offre peuvent rapidement reprendre le dessus\n\nNe trade pas seulement le chiffre brut\n\nRegarde l’essence, les distillats et surtout la réaction après les premières minutes",
+      "button_text": "COMPRENDRE LE MARCHÉ DU PÉTROLE",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-15-2100",
+      "name": "Jeudi soir — une journée chargée ne doit pas devenir une journée confuse",
+      "scheduled_for": "2026-10-15T21:00:00+02:00",
+      "post_type": "message",
+      "visual": "discipline.jpg",
+      "message": "Aujourd’hui le marché a reçu plusieurs informations en quelques heures\n\nC’est exactement dans ce genre de journée qu’un trader peut confondre mouvement et opportunité\n\nPlus il y a de bruit, plus ton cadre doit devenir simple\n\nUn scénario\nUne invalidation\nUn risque défini\n\nTu n’as pas besoin de capturer chaque mouvement\n\nTu as besoin de rester assez lucide pour reconnaître celui qui correspond vraiment à ton plan",
+      "button_text": "AVANCER AVEC UN CADRE",
+      "button_url": "https://wa.me/15056497950"
+    },
+    {
+      "source_key": "market-room-2026-10-16-1130",
+      "name": "Vendredi — inflation zone euro à midi",
+      "scheduled_for": "2026-10-16T11:30:00+02:00",
+      "post_type": "message",
+      "visual": "euro-inflation.jpg",
+      "message": "*INFLATION ZONE EURO À MIDI*\n\nLe chiffre final de septembre va préciser la pression qui reste présente dans l’économie européenne\n\nLe marché regardera surtout l’énergie, les services et l’inflation sous-jacente\n\nPour l’euro la question n’est pas seulement de savoir si l’inflation est élevée\n\nIl faut comprendre si elle renforce ou non les attentes sur la politique de la BCE\n\nLe chiffre donne le contexte\n\nLa réaction de EURUSD montre ce que le marché avait déjà anticipé",
+      "button_text": "LIRE LE CONTEXTE EURO",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-16-1830",
+      "name": "Vendredi — le verdict de la semaine",
+      "scheduled_for": "2026-10-16T18:30:00+02:00",
+      "post_type": "message",
+      "visual": "weekly-verdict.jpg",
+      "message": "*LE VERDICT DE LA SEMAINE*\n\nCette semaine le marché a dû digérer l’inflation chinoise, le CPI américain, le PIB britannique, les prix producteurs, la consommation et le pétrole\n\nMais ton vrai bilan ne tient pas dans le nombre de bougies que tu as regardées\n\nPose-toi plutôt ces questions\n\nEst-ce que j’ai attendu mes niveaux\nEst-ce que j’ai respecté mon invalidation\nEst-ce que j’ai réduit mon risque quand le contexte devenait confus\n\nLe progrès commence quand ton journal devient plus honnête que ton ego",
+      "button_text": "CONSTRUIRE MON PROCESSUS",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-16-2100",
+      "name": "Vendredi soir — fais le bilan avant de chercher le prochain trade",
+      "scheduled_for": "2026-10-16T21:00:00+02:00",
+      "post_type": "message",
+      "visual": "method.jpg",
+      "message": "Le vendredi soir beaucoup ferment les graphiques sans rien apprendre de leur semaine\n\nIls se souviennent du gain, regrettent la perte et recommencent lundi avec les mêmes habitudes\n\nUn trader sérieux fait autre chose\n\nIl transforme chaque décision en information sur lui-même\n\nCe qu’il a bien lu\nCe qu’il a forcé\nCe qu’il doit répéter\n\nTu ne progresses pas en accumulant les semaines\n\nTu progresses en les étudiant",
+      "button_text": "DÉCOUVRIR L’ACCOMPAGNEMENT",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-17-1030",
+      "name": "Samedi — ton journal doit te dire la vérité",
+      "scheduled_for": "2026-10-17T10:30:00+02:00",
+      "post_type": "message",
+      "visual": "mentor-journal.jpg",
+      "message": "Ton journal ne sert pas à prouver que tu avais raison\n\nIl sert à repérer la version de toi qui apparaît quand le marché te met sous pression\n\nEst-ce que tu augmentes le risque après une perte\n\nEst-ce que tu entres trop tôt par peur de rater le mouvement\n\nEst-ce que tu abandonnes ton plan dès que la bougie accélère\n\nLe graphique montre le marché\n\nTon journal montre le trader que tu es en train de devenir",
+      "button_text": "TRAVAILLER AVEC UN MENTOR",
+      "button_url": "https://wa.me/15056497950"
+    },
+    {
+      "source_key": "market-room-2026-10-17-1830",
+      "name": "Samedi — sondage discipline",
+      "scheduled_for": "2026-10-17T18:30:00+02:00",
+      "post_type": "poll",
+      "poll_question": "Qu’est-ce qui t’a le plus coûté cette semaine ?",
+      "poll_options": [
+        "Entrer trop tôt",
+        "Prendre trop de risque",
+        "Trader sans scénario",
+        "Ne pas savoir rester en dehors"
+      ],
+      "poll_correct_option_ids": [],
+      "poll_explanation": "",
+      "poll_anonymous": true,
+      "poll_multiple": false
+    },
+    {
+      "source_key": "market-room-2026-10-17-2100",
+      "name": "Samedi soir — les résultats suivent l’identité",
+      "scheduled_for": "2026-10-17T21:00:00+02:00",
+      "post_type": "message",
+      "visual": "decision.jpg",
+      "message": "Tu ne deviens pas discipliné le jour où le marché est facile\n\nTu le deviens quand tu gardes tes règles alors que tout en toi veut les négocier\n\nLe trading révèle vite ton impatience, ton ego et ton besoin d’avoir raison\n\nC’est pour ça que le travail dépasse largement les graphiques\n\nTu ne construis pas seulement une stratégie\n\nTu construis une personne capable de l’exécuter même quand personne ne regarde",
+      "button_text": "REJOINDRE BECTANSE ACADÉMIE",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-18-1200",
+      "name": "Dimanche — ferme la semaine proprement",
+      "scheduled_for": "2026-10-18T12:00:00+02:00",
+      "post_type": "message",
+      "visual": "reset.jpg",
+      "message": "*FERME LA SEMAINE AVANT D’EN OUVRIR UNE AUTRE*\n\nAujourd’hui pas besoin de chercher un trade\n\nReprends tes captures, tes notes et les moments où tu as hésité\n\nChoisis une seule erreur à corriger la semaine prochaine\n\nPas cinq objectifs vagues\n\nUne règle claire que tu peux réellement respecter\n\nLa progression devient visible quand chaque dimanche prépare une version un peu plus solide de ton lundi",
+      "button_text": "PRÉPARER LA PROCHAINE SEMAINE",
+      "button_url": "https://acces.bectanse-academie.com/vip"
+    },
+    {
+      "source_key": "market-room-2026-10-18-2100",
+      "name": "Dimanche soir — ne recommence pas seul",
+      "scheduled_for": "2026-10-18T21:00:00+02:00",
+      "post_type": "message",
+      "visual": "week-map.jpg",
+      "message": "Une nouvelle semaine arrive\n\nTu peux continuer à rassembler des informations dans tous les sens et essayer de construire ton plan seul\n\nOu tu peux travailler avec un cadre, une méthode et des personnes capables de te dire quand ta décision n’a aucun sens\n\nOn ne te promet pas un marché facile\n\nOn t’apprend à devenir plus difficile à déstabiliser\n\nSi tu veux arrêter d’improviser à chaque ouverture de session, on peut en parler maintenant",
+      "button_text": "PARLER À L’ÉQUIPE",
+      "button_url": "https://wa.me/15056497950"
+    }
+  ]
+}

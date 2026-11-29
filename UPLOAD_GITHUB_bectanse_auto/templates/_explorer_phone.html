@@ -1,0 +1,9 @@
+<div class="explorer-phone-fields">
+  <label for="phone_country">Pays et indicatif <span aria-hidden="true">*</span></label>
+  <select id="phone_country" name="phone_country" autocomplete="country" required>
+    {% for region, country_name, dial_code in phone_countries %}<option value="{{ region }}"{% if request.form.get('phone_country', 'FR') == region %} selected{% endif %}>{{ country_name }} ({{ dial_code }})</option>{% endfor %}
+  </select>
+  <label for="telephone">Numéro de téléphone <span aria-hidden="true">*</span></label>
+  <input id="telephone" name="telephone" type="tel" inputmode="tel" autocomplete="tel-national" required maxlength="50" placeholder="Ton numéro de téléphone" value="{{ request.form.get('telephone', '') }}" aria-describedby="phone-help">
+  <p id="phone-help">En cas de problème avec ton accès, nous pourrons te contacter sur WhatsApp à ce numéro.</p>
+</div>
