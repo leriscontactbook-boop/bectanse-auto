@@ -10,10 +10,7 @@
     "restartPolicyType": "ALWAYS",
     "restartPolicyMaxRetries": 10,
     "preDeployCommand": [
-      "env PYTHONPATH=/app python deploy/copy-trading/status-release-preflight.py",
-      "python tests/campaign/test_campaign.py",
-      "python tests/campaign/test_legacy.py",
-      "python tests/campaign/test_mail_worker.py"
+      "python campaign_predeploy.py"
     ]
   }
 }
