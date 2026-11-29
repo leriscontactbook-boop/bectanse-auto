@@ -92,8 +92,13 @@ def register_discovery(app,service,get_conn,get_member,admin_required,require_wr
     def broker_discovery_start():
         if not session.get('broker_discovery_id'):
             session['broker_discovery_id']='campaign-accesgratuit'
+        if not access():
+            session['broker_discovery_id']='campaign-accesgratuit'
         link=required()
-        if request.method=='GET':return form_response()
+        if request.method=='GET':
+            if session.get('member_code') and service.state(session['member_code']):
+                return redirect('/offre-decouverte')
+            return form_response()
         if not secrets.compare_digest(str(session.get('broker_trial_csrf','')),str(request.form.get('csrf',''))) or not session.get('broker_trial_csrf'):
             abort(403)
         if request.content_length and request.content_length>8192:abort(413)

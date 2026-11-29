@@ -507,6 +507,11 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
         session['broker_trial_invitation_id']=t['id']
         return redirect('/offre-decouverte')
 
+    @app.get('/invitation-academie/<token>/connexion')
+    def broker_trial_invitation_login_link(token):
+        # A copied form address remains a navigation link, never a login bypass.
+        return redirect('/invitation-academie/'+token)
+
     @app.post('/invitation-academie/<token>/connexion')
     def broker_trial_invitation_login(token):
         if not enabled():
@@ -571,7 +576,7 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
     def invited_member():
         code=session.get('member_code','')
         t=service.state(code)
-        if not enabled() or not t or session.get('broker_trial_invitation_id')!=t['id']:
+        if not enabled() or not t:
             abort(403)
         return code,t
 
@@ -592,6 +597,8 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
     @app.get('/offre-decouverte')
     @login_required
     def broker_trial_page():
+        if not service.state(session.get('member_code','')):
+            return redirect('/decouverte/commencer')
         code,t=invited_member()
         member=get_member(code)
         response=app.make_response(render_template('broker_trial.html',trial=public_state(t),
@@ -609,7 +616,13 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
               or filename.startswith('testimonials/') and Path(filename).suffix.lower() in {'.json','.jpg','.jpeg','.png','.webp','.mp3','.mp4'})
         if not safe:
             abort(404)
-        return send_from_directory(assets,filename,conditional=True)
+        if filename.startswith(('media/','testimonials/')):
+            from media_proxy import remote_media
+            remote=remote_media()
+            if remote is not None:return remote
+        local_assets=Path(app.root_path)/'broker_trial_assets'
+        directory=local_assets if not filename.startswith(('media/','testimonials/')) else assets
+        return send_from_directory(directory,filename,conditional=True)
 
     @app.get('/offre-decouverte/assets/media.json')
     def broker_trial_media():
@@ -658,6 +671,10 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
         candidate_query='%'+request.args.get('candidate_q','').strip()[:100]+'%'
         filters={'action':"t.status IN ('referral_pending','deposit_pending')",'waiting':"t.status IN ('invited','referral_correction','deposit_ready','deposit_correction')",'active':"t.status='active'",'all':'TRUE'}
         where=filters.get(request.args.get('filter','all'),'TRUE')+" AND (m.nom ILIKE :q OR m.email ILIKE :q OR t.member_code ILIKE :q OR t.broker_email ILIKE :q OR t.broker_reference ILIKE :q)"
+        target_id=request.args.get('trial_id','').strip()
+        if target_id:
+            where='t.id=:target_id';page=1
+        trial_params={'target_id':target_id} if target_id else {'q':query}
         candidate_where="""access_level IN ('explorer','demo') AND email_verified_at IS NOT NULL
             AND code<>'BCT-DEMO2026' AND NOT admin_suspended AND COALESCE(stripe_subscription_id,'')=''
             AND manual_access_until IS NULL AND NOT EXISTS(SELECT 1 FROM broker_trials t WHERE t.member_code=members.code)
@@ -665,10 +682,10 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
         c=get_conn()
         try:
             totals=dict(c.run('SELECT status,COUNT(*) FROM broker_trials GROUP BY status'))
-            total=c.run('SELECT COUNT(*) FROM broker_trials t JOIN members m ON m.code=t.member_code WHERE '+where,q=query)[0][0]
+            total=c.run('SELECT COUNT(*) FROM broker_trials t JOIN members m ON m.code=t.member_code WHERE '+where,**trial_params)[0][0]
             trials=c.run("""SELECT t.*,m.nom,m.email,m.telephone AS member_phone,
                 m.first_name AS member_first_name,m.last_name AS member_last_name
-                FROM broker_trials t JOIN members m ON m.code=t.member_code WHERE """+where+" ORDER BY CASE WHEN t.status IN ('referral_pending','deposit_pending') THEN 0 ELSE 1 END,t.updated_at ASC,t.id LIMIT :size OFFSET :offset",q=query,size=size,offset=(page-1)*size)
+                FROM broker_trials t JOIN members m ON m.code=t.member_code WHERE """+where+" ORDER BY CASE WHEN t.status IN ('referral_pending','deposit_pending') THEN 0 ELSE 1 END,t.updated_at ASC,t.id LIMIT :size OFFSET :offset",**trial_params,size=size,offset=(page-1)*size)
             columns=[col['name'] for col in c.columns];trials=[dict(zip(columns,row)) for row in trials]
             for trial in trials:trial['invitation_url']=service.invitation_url(trial)
             candidate_total=c.run('SELECT COUNT(*) FROM members WHERE '+candidate_where,q=candidate_query)[0][0]

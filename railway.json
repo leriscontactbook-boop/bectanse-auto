@@ -5,12 +5,15 @@
     "dockerfilePath": "Dockerfile"
   },
   "deploy": {
-    "startCommand": "sh -c 'python -m trading_journal.migrate && python campaign_release.py && exec gunicorn app:app --bind 0.0.0.0:${PORT:-8080} --workers 1 --threads 8 --worker-class gthread --keep-alive 10 --timeout 180'",
+    "startCommand": "python deployment_start.py",
     "healthcheckPath": "/health",
     "restartPolicyType": "ALWAYS",
     "restartPolicyMaxRetries": 10,
     "preDeployCommand": [
-      "python campaign_predeploy.py"
-    ]
+      "python web_predeploy.py"
+    ],
+    "healthcheckTimeout": 180,
+    "overlapSeconds": 30,
+    "drainingSeconds": 180
   }
 }

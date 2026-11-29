@@ -57,7 +57,11 @@ def _record(observed_at, events, source):
 def _load():
     global _cache
     try:
-        raw = json.loads(STORE.read_text(encoding='utf-8'))
+        if os.environ.get('BECTANSE_SHARED_SNAPSHOTS')=='1':
+            from runtime_snapshots import read
+            raw=read('economic-news') or {}
+        else:
+            raw = json.loads(STORE.read_text(encoding='utf-8'))
         events = raw.get('events')
         if not isinstance(events, list):
             return
@@ -74,6 +78,10 @@ def _load():
 
 
 def _persist(snapshot):
+    if os.environ.get('BECTANSE_SHARED_SNAPSHOTS')=='1':
+        from runtime_snapshots import write
+        write('economic-news',snapshot)
+        return
     STORE.parent.mkdir(parents=True, exist_ok=True)
     temporary = STORE.with_suffix('.tmp')
     temporary.write_text(json.dumps(snapshot, separators=(',', ':'), sort_keys=True), encoding='utf-8')

@@ -1543,6 +1543,8 @@ def login_required(f):
             if request.endpoint == "abonnement" and request.args.get("reprise") == "1":
                 session["pending_billing_return"] = True
                 session["login_notice"] = "Connecte-toi avec ton compte existant pour reprendre ton abonnement."
+            if request.endpoint == "broker_trial_page":
+                session["pending_trial_return"] = True
             if request.endpoint == "offres":
                 session["pending_academy_offers"] = True
                 session["login_notice"] = "Connecte-toi ou crée ton accès Explorer pour découvrir les formules de l’Académie."
@@ -1667,6 +1669,9 @@ def vip_modern_runtime_asset(filename):
 @app.route("/testimonials/<path:filename>")
 def vip_testimonial_media(filename):
     """Serve the full verified testimonial catalogue from its persistent store."""
+    from media_proxy import remote_media
+    remote=remote_media()
+    if remote is not None:return remote
     persistent_catalogue = "/app/persistent/static/temoignages"
     persistent_file = os.path.join(persistent_catalogue, filename)
     if os.path.isfile(persistent_file):
@@ -6403,10 +6408,11 @@ def health():
             rows=conn.run("SELECT value,updated_at FROM canal_runtime WHERE name='health'")
         finally:
             conn.close()
-        ready=bool(_runtime_scheduler and _runtime_scheduler.running)
+        web_only=os.environ.get("BECTANSE_WEB_ONLY")=="1"
+        ready=web_only or bool(_runtime_scheduler and _runtime_scheduler.running)
         canal_state=json.loads(rows[0][0]).get('status','unknown') if rows else 'unknown'
         return jsonify({"status":"ok" if ready else "starting", "database":"ok",
-            "scheduler":"running" if ready else "starting", "canal":canal_state,
+            "scheduler":"external" if web_only else "running" if ready else "starting", "canal":canal_state,
             "release":"2026-10-10-billing-access-1"}), 200 if ready else 503
     except Exception:
         return jsonify({"status":"unavailable","release":"2026-10-10-billing-access-1"}),503
@@ -6467,6 +6473,7 @@ def login():
             pending_promo = session.pop("pending_academy_promo", "")
             pending_offers = session.pop("pending_academy_offers", False)
             pending_trial = session.pop("pending_broker_invitation", "")
+            pending_trial_return = session.pop("pending_trial_return", False)
             pending_discovery = session.get("broker_discovery_id", "")
             session.clear()
             session.permanent = True
@@ -6482,6 +6489,8 @@ def login():
                 return redirect(url_for("abonnement") + "?reprise=1#formules")
             if pending_trial:
                 return redirect(url_for("broker_trial_invitation", token=pending_trial))
+            if pending_trial_return:
+                return redirect("/offre-decouverte")
             if pending_plan in ACADEMY_PLAN_BY_ID:
                 return redirect(url_for("academy_subscription_checkout", plan_id=pending_plan,
                                         promo=pending_promo if pending_promo == BECTANSE100_CODE else None))

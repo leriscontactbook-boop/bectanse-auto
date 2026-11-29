@@ -134,11 +134,30 @@ try:
  # Real HTTP progression on isolated DB, with transports captured.
  r=get('/decouverte/commencer',cl=owner)
  r=post('/decouverte/commencer',{'csrf':csrf(r),'action':'claim'},cl=owner);check('claim_creates_trial',r.status_code==302)
+
+ svc_live=mod.broker_trial_runtime['service']
+ original_trial=svc_live.state(code)
+ original_path=urlparse(svc_live.invitation_url(original_trial)).path
+ def check_links(expected):
+  fresh=mod.app.test_client()
+  with fresh.session_transaction(base_url=origin) as sess:sess['member_code']=code
+  for path in [original_path,original_path+'/connexion','/offre-decouverte','/decouverte/commencer']:
+   r=get(path,cl=fresh,follow_redirects=True)
+   check('link_'+expected+'_'+path.split('/')[1],r.status_code==200)
+  r=get('/api/offre-decouverte',cl=fresh)
+  check('current_stage_'+expected,r.status_code==200 and r.json['state']['status']==expected)
+  # Actual login preserves a direct dossier destination across session.clear().
+  logged_out=mod.app.test_client();r=get('/offre-decouverte',cl=logged_out)
+  check('login_required_'+expected,r.status_code==302 and r.location=='/')
+  r=post('/',{'code':code},cl=logged_out,follow_redirects=True)
+  check('login_resumes_'+expected,r.status_code==200 and r.request.path=='/offre-decouverte')
+ check_links('invited')
  r=get('/api/offre-decouverte',cl=owner);check('prefilled_identity',r.json['state']['first_name']=='Élodie' and r.json['state']['phone']=='+33612345678');mt=r.json['csrf']
  def member_action(action,data):return owner.post('/api/offre-decouverte/'+action,json=data,base_url=origin,headers={**headers,'X-CSRF-Token':mt})
  r=member_action('request_deposit',{'deposit_confirmed':True});check('deposit_before_referral_denied',r.status_code==409)
  ref={'first_name':'Élodie','last_name':"D’Angelo",'broker_email':'qa-campaign@example.invalid','broker_reference':'QA-REF-CAMPAIGN','phone':'+33612345678','documents_verified':True}
  r=member_action('request_referral',ref);check('http_referral_submission',r.status_code==200)
+ check_links('referral_pending')
  anon=mod.app.test_client();r=get('/admin/api/essais-broker',cl=anon);check('anonymous_admin_denied',r.status_code==403)
  r=get('/admin/api/essais-broker',cl=owner);check('member_admin_denied',r.status_code==403)
  adm=mod.app.test_client()
@@ -149,13 +168,17 @@ try:
  r=adm.post('/admin/api/essais-broker/'+code+'/activate',json={},base_url=origin,headers=headers);check('admin_missing_csrf_denied',r.status_code==403)
  r=admin_action('confirm_referral',{'account_matches':True,'affiliate_confirmed':False,'documents_verified':True});check('missing_admin_check_denied',r.status_code==400)
  r=admin_action('correct_referral',{'note':'QA corriger la référence'});check('admin_correction',r.status_code==200)
+ check_links('referral_correction')
  r=member_action('request_referral',ref);check('resubmit_correction',r.status_code==200)
  r=admin_action('confirm_referral',{'account_matches':True,'affiliate_confirmed':True,'documents_verified':True});check('admin_referral_confirmed',r.status_code==200 and r.json['state']['status']=='deposit_ready')
+ check_links('deposit_ready')
  r=member_action('request_deposit',{'deposit_confirmed':True});check('http_deposit_request',r.status_code==200)
+ check_links('deposit_pending')
  activation={'account_matches':True,'affiliate_confirmed':True,'documents_verified':True,'deposit_reference':'QA-DEP-TEST','deposit_amount_cents':35000,'deposit_currency':'EUR','deposit_operations':1}
  for key,value in [('deposit_amount_cents',34999),('deposit_operations',2),('deposit_currency','USD')]:
   r=admin_action('activate',{**activation,key:value});check('reject_'+key,r.status_code==400)
  r=admin_action('activate',activation);check('admin_activation',r.status_code==200 and r.json['state']['status']=='active')
+ check_links('active')
  times=c.run('SELECT approved_at,ends_at FROM broker_trials WHERE member_code=:code',code=code)[0]
  check('exact_fifteen_days',(times[1]-times[0]).total_seconds()==15*86400)
  r=admin_action('activate',activation);check('duplicate_activation_no_extension',c.run('SELECT ends_at FROM broker_trials WHERE member_code=:code',code=code)[0][0]==times[1])
@@ -171,10 +194,29 @@ try:
  for i in range(205):svc.invite('BCT-QAPAGE'+str(i),'qa-admin')
  r=get('/admin/api/essais-broker?page=5',cl=adm);check('trial_pagination_over_200',r.status_code==200 and r.json['total']>=206 and len(r.json['trials'])>0)
  r=get('/admin/api/essais-broker?q=BCT-QAPAGE204',cl=adm);check('server_trial_search',r.json['total']==1)
+ last_id=svc.state('BCT-QAPAGE204')['id']
+ r=get('/admin/api/essais-broker?filter=action&page=5&trial_id='+last_id,cl=adm)
+ check('admin_deep_link_ignores_page_filter',r.status_code==200 and len(r.json['trials'])==1 and r.json['trials'][0]['id']==last_id)
+ # Ownership is enforced even when the visitor carries another invitation.
+ wrong=mod.app.test_client()
+ with wrong.session_transaction(base_url=origin) as sess:sess['member_code']='BCT-QAPAGE204'
+ r=get(original_path,cl=wrong)
+ check('other_account_cannot_open_personal_link',r.status_code==403 and 'personnelle' in r.text)
+ with wrong.session_transaction(base_url=origin) as sess:wrong_csrf=sess['broker_trial_csrf']
+ r=post(original_path+'/connexion',{'csrf':wrong_csrf},cl=wrong)
+ check('explicit_account_switch',r.status_code==302 and r.location=='/')
+ r=post('/',{'code':code},cl=wrong,follow_redirects=True)
+ check('switch_returns_to_original_dossier',r.status_code==200 and r.request.path=='/offre-decouverte')
+ for stage in ['deposit_correction','rejected','revoked']:
+  c.run('UPDATE broker_trials SET status=:stage WHERE member_code=:code',stage=stage,code=code)
+  check_links(stage)
+ c.run("UPDATE broker_trials SET status='active' WHERE member_code=:code",code=code)
+
  c.run("UPDATE broker_trials SET approved_at=NOW()-INTERVAL '16 days',ends_at=NOW()-INTERVAL '1 day' WHERE member_code=:code",code=code)
  c.run("UPDATE members SET broker_trial_until=NOW()-INTERVAL '1 second' WHERE code=:code",code=code)
  check('expired_access_denied',not mod._member_has_academy_access(mod.get_member(code)))
  svc.sweep();check('expired_returns_explorer',mod.get_member(code)['access_level']=='explorer')
+ check_links('expired')
  print('QA_RESULT '+json.dumps({'tests':results,'passed':len(results)},ensure_ascii=False))
  c.close()
 except Exception:

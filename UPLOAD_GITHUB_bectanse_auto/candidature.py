@@ -377,6 +377,9 @@ def register_candidature(app,get_conn,admin_required,send_notification):
     def candidature_announcement(filename):
         # Publish only the requested announcement, never the private trial library.
         if filename not in ('annonce.mp4','annonce.jpg'):abort(404)
+        from media_proxy import remote_media
+        remote=remote_media()
+        if remote is not None:return remote
         media_dir=Path(os.environ.get('CANDIDATURE_ANNOUNCE_DIR') or
             Path(app.root_path)/'persistent'/'broker-trial-assets'/'media')
         return send_from_directory(media_dir,'presentation'+Path(filename).suffix,conditional=True)

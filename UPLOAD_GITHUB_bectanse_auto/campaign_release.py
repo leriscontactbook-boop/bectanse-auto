@@ -8,10 +8,16 @@ import app
 from campaign_signup import ensure_schema
 c=app.get_conn()
 try:
-    c.run('BEGIN');ensure_schema(c);c.run('COMMIT')
+    from runtime_snapshots import DDL
+    c.run('BEGIN');ensure_schema(c);c.run(DDL);c.run('COMMIT')
 except Exception:
     c.run('ROLLBACK');raise
 finally:c.close()
+snapshot=Path('/app/persistent/news-calendar-v1.json')
+if snapshot.is_file():
+    import json
+    from runtime_snapshots import write
+    write('economic-news',json.loads(snapshot.read_text()))
 assets=Path('/app/persistent/broker-trial-assets')
 if assets.is_dir():
     for p in Path(__file__).with_name('broker_trial_assets').iterdir():
