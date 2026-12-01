@@ -159,7 +159,7 @@
     }
   </style>
   <style>
-    /* Même rythme éditorial pour les offres 15 jours et 3 mois : aucun contenu supprimé. */
+    /* Même rythme éditorial pour les offres 1 mois et 3 mois : aucun contenu supprimé. */
     .plan-content{order:1;display:grid;gap:11px;padding:21px 0 24px;border-bottom:1px solid rgba(46,31,23,.16)}
     .plan-group{padding:14px 15px 13px;border:1px solid rgba(117,67,40,.16);border-radius:14px;background:rgba(255,253,249,.36)}
     .plan-group h3{margin:0 0 5px;color:#9a411c;font-size:11px;font-weight:850;letter-spacing:.105em;text-transform:uppercase}
@@ -177,7 +177,7 @@
     @media(max-width:560px){.plan-content{gap:9px;padding:18px 0 21px}.plan-group{padding:13px}.plan-group ul{font-size:11.5px}}
   </style>
   <style>
-    /* L'offre découverte expose maintenant la valeur des 15 jours avant le prix de Noël. */
+    /* L'offre découverte expose maintenant la valeur du mois avant le prix de Noël. */
     .pricing-grid .bf-card h2{margin:20px 0 0;color:#8f3519;font-size:17px;letter-spacing:.045em;line-height:1.18;text-transform:none}
     .price-panel:before,.bf-card:after{content:"OFFRE\A DE NOËL"}
     .pricing-grid .bf-card .duration{margin:10px 0 20px}
@@ -203,10 +203,10 @@
       <div class="offer">
         <div class="copy">
           <div class="kicker">Offre de Noël · places limitées</div>
-          <h1>Ton accès à l’Académie<em>pendant 15 jours.</em></h1>
+          <h1>Ton accès à l’Académie<em>pendant 1 mois.</em></h1>
           <p>Tu as découvert l’univers. Aujourd’hui, tu peux aller plus loin : <strong>crée ton compte de trading, suis le parcours et découvre l’Académie avant de décider de la suite.</strong></p>
           <div class="actions"><a class="button" href="#conditions">Démarrer ma candidature</a><span class="quiet">Accès soumis à <b>validation de l’équipe</b></span></div>
-          <div class="conditions" id="conditions"><span>0 € d’abonnement pendant 15 jours</span><span>Création du compte de trading requise</span><span>Capital déposé sur ton compte personnel</span></div>
+          <div class="conditions" id="conditions"><span>0 € d’abonnement pendant 1 mois</span><span>Création du compte de trading requise</span><span>Capital déposé sur ton compte personnel</span></div>
         </div>
         <aside class="price-panel">
           <div><div class="badge">Offre réservée à Noël</div><div class="price-old">500 €</div><div class="price-now">0<small> €</small></div><h2>L’abonnement passe à zéro.</h2><p>Tu ne règles pas l’Académie. Tu avances avec ton propre capital sur ton compte de trading, sous réserve de validation.</p></div>
@@ -220,12 +220,12 @@
     <div class="pricing-shell">
       <header class="pricing-top">
         <div><div class="kicker">Bectanse Académie · Offre de Noël</div><h1>Choisis l’accompagnement<br>qui te correspond.</h1></div>
-        <p>Une offre exceptionnelle est disponible pendant 15 jours, sans retirer les formules d’accompagnement habituelles.</p>
+        <p>Une offre exceptionnelle est disponible pendant 1 mois, sans retirer les formules d’accompagnement habituelles.</p>
       </header>
       <div class="carousel-controls" aria-label="Navigation des offres">
         <button class="carousel-arrow carousel-prev" type="button" aria-label="Voir l’offre précédente"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18"><path d="m14 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="carousel-indicators" aria-label="Position dans les offres">
-          <button class="carousel-indicator" type="button" aria-label="Aller à l’offre découverte de Noël de 15 jours" aria-current="true"></button>
+          <button class="carousel-indicator" type="button" aria-label="Aller à l’offre découverte de Noël de 1 mois" aria-current="true"></button>
           <button class="carousel-indicator" type="button" aria-label="Aller à l’offre 3 mois"></button>
           <button class="carousel-indicator" type="button" aria-label="Aller à l’offre 1 an"></button>
         </div>
@@ -241,15 +241,15 @@
         <article class="plan-card bf-card">
           <img class="winter-hat-image" src="assets/black-friday-santa-hat.png" alt="" aria-hidden="true">
           <img class="winter-gift-image" src="assets/black-friday-gift.png" alt="" aria-hidden="true">
-          <div class="bf-banner"><span><i class="bf-dot"></i> Offre de Noël · 15 jours</span><b id="timer-card">15 j</b></div>
+          <div class="bf-banner"><span><i class="bf-dot"></i> Offre de Noël · 1 mois</span><b id="timer-card">-- j</b></div>
           <h2>Teste d’abord, décide ensuite.</h2>
-          <div class="duration">15 jours</div>
+          <div class="duration">1 mois</div>
           <div class="separator"></div>
           <div class="plan-content bf-content">
             <section class="plan-group">
               <h3>Ton accès découverte</h3>
               <p>Découvre gratuitement <strong>Bectanse Académie</strong>, nos outils et notre accompagnement avant de choisir un accès payant.</p>
-              <p class="bf-discovery-line">15 jours pour tester l’Académie avant de choisir la suite.</p>
+              <p class="bf-discovery-line">1 mois pour tester l’Académie avant de choisir la suite.</p>
             </section>
             <section class="plan-group">
               <h3>Avant de démarrer</h3>
@@ -335,7 +335,7 @@
     </div>
   </main>
   <script>
-    const end=Date.now()+(15*86400000);function tick(){let n=Math.max(0,end-Date.now()),d=Math.floor(n/864e5),h=Math.floor(n%864e5/36e5),m=Math.floor(n%36e5/6e4),s=Math.floor(n%6e4/1e3),v=[h,m,s].map(x=>String(x).padStart(2,'0'));hours.textContent=String(d).padStart(2,'0');minutes.textContent=v[0];seconds.textContent=v[1];timer.textContent=`${String(d).padStart(2,'0')} j ${v.join(':')}`;document.getElementById('timer-card').textContent=`${String(d).padStart(2,'0')} j ${v.join(':')}`}tick();setInterval(tick,1000);
+    const end=Date.parse('2026-12-06T23:59:00+01:00');function tick(){let n=Math.max(0,end-Date.now()),d=Math.floor(n/864e5),h=Math.floor(n%864e5/36e5),m=Math.floor(n%36e5/6e4),s=Math.floor(n%6e4/1e3),v=[h,m,s].map(x=>String(x).padStart(2,'0'));hours.textContent=String(d).padStart(2,'0');minutes.textContent=v[0];seconds.textContent=v[1];timer.textContent=`${String(d).padStart(2,'0')} j ${v.join(':')}`;document.getElementById('timer-card').textContent=`${String(d).padStart(2,'0')} j ${v.join(':')}`}tick();setInterval(tick,1000);
     const snowField=document.querySelector('.snow-field');for(let i=0;i<48;i++){const flake=document.createElement('i'),near=i%9===0,distant=i%3===0,drift=-45+(i%7)*15,svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),line=document.createElementNS('http://www.w3.org/2000/svg','path');flake.className=`snowflake${near?' is-near':''}${distant?' is-distant':''}`;svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');line.setAttribute('d','M12 2v20M3.34 7l17.32 10M20.66 7 3.34 17M6 4l12 16M18 4 6 20');line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','1.4');line.setAttribute('stroke-linecap','round');svg.append(line);flake.append(svg);flake.style.setProperty('--left',`${(i*37)%101}%`);flake.style.setProperty('--top',`${-8-(i%9)*11}vh`);flake.style.setProperty('--size',`${near?20+(i%3)*4:8+(i%5)*2}px`);flake.style.setProperty('--opacity',near?'.82':distant?'.44':'.62');flake.style.setProperty('--speed',`${near?9+(i%4):15+(i%7)}s`);flake.style.setProperty('--delay',`${-(i%16)}s`);flake.style.setProperty('--drift',`${drift}px`);flake.style.setProperty('--return',`${Math.round(drift*-.55)}px`);snowField.append(flake)}
     const offerTrack=document.querySelector('.pricing-grid'),offerCards=[...offerTrack.querySelectorAll('.plan-card')],previousOffer=document.querySelector('.carousel-prev'),nextOffer=document.querySelector('.carousel-next'),mobilePreviousOffer=document.querySelector('.mobile-carousel-prev'),mobileNextOffer=document.querySelector('.mobile-carousel-next'),mobileSlideLabel=document.querySelector('#mobile-slide-label'),offerIndicators=[...document.querySelectorAll('.carousel-indicator')],reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function activeOffer(){const center=offerTrack.scrollLeft+offerTrack.clientWidth*.36;return offerCards.reduce((best,card,index)=>Math.abs(card.offsetLeft-center)<Math.abs(offerCards[best].offsetLeft-center)?index:best,0)}
