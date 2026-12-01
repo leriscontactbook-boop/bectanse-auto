@@ -41,8 +41,8 @@
     if (!document.getElementById(id)) {
       const script = document.createElement('script');
       script.id = id;
-      script.src = '/static/vip-modern/offre-noel-integration.js';
-      script.defer = true;
+      script.src = '/static/vip-modern/offre-noel-integration.js?v=20261201-2';
+      script.async = true;
       document.head.appendChild(script);
     }
   }
