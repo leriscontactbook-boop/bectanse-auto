@@ -31,4 +31,19 @@
     }
   }).observe(document.documentElement, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['aria-label','title','placeholder','alt']});
   walk(document.documentElement);
+
+  // The VIP page is a static Next export. Load the isolated Christmas-pricing
+  // layer only there, leaving every other page and the trading runtime intact.
+  if (location.pathname.replace(/\/$/, '') === '/vip') {
+    document.getElementById('b100-ribbon')?.remove();
+    document.getElementById('b100-pop')?.remove();
+    const id = 'vip-noel-pricing-loader';
+    if (!document.getElementById(id)) {
+      const script = document.createElement('script');
+      script.id = id;
+      script.src = '/static/vip-modern/offre-noel-integration.js';
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+  }
 })();
