@@ -7,7 +7,7 @@
   const styleId = "vip-pricing-noel-style";
   const style = `
     #abonnements, #candidature { display: none !important; }
-    #${offerId} { position: relative; z-index: 1; width: 100%; margin: 0; background: #070808; }
+    #${offerId} { position: relative; z-index: 1; width: 100%; margin: 0; scroll-margin-top: 24px; background: #070808; }
     #${offerId} iframe { display: block; width: 100%; min-height: 880px; border: 0; overflow: hidden; background: #070808; }
     #formation > div.mx-auto.max-w-7xl > div.mt-10.rounded-3xl:nth-of-type(2) { display: none !important; }
     @media (max-width: 700px) { #${offerId} iframe { min-height: 720px; } }
@@ -64,10 +64,20 @@
     if (frame) resizeFrame(frame);
   }
 
+  let offerHashHandled = false;
+  function focusOfferFromHash() {
+    if (offerHashHandled || location.hash !== "#offres-noel") return;
+    const section = document.getElementById(offerId);
+    if (!section) return;
+    offerHashHandled = true;
+    requestAnimationFrame(() => section.scrollIntoView({ block: "start", behavior: "auto" }));
+  }
+
   function applyOffer() {
     installStyle();
     updateExplorerCtas();
     insertOffer();
+    focusOfferFromHash();
   }
 
   if (document.readyState === "loading") {
