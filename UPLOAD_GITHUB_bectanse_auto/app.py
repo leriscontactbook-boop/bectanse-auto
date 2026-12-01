@@ -280,7 +280,7 @@ def inject_text_only_interface(response):
         return response
     response.direct_passthrough = False
     body = response.get_data(as_text=True)
-    marker = '<script src="/static/text-only-interface.js?v=20261201-offre-noel" defer></script>'
+    marker = '<script src="/static/text-only-interface.js?v=20261011-channel" defer></script>'
     if marker not in body:
         if "</head>" in body:
             body = body.replace("</head>", marker + "</head>", 1)
@@ -383,14 +383,6 @@ def _secure_response(response):
         response.headers["Cache-Control"] = "private, no-store"
     elif request.path.startswith("/static/") and request.args.get("v"):
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-    return response
-
-
-@app.after_request
-def allow_same_origin_vip_offer_frame(response):
-    """Allow only the published VIP offer document inside the VIP page."""
-    if request.path == "/static/vip-modern/offre-noel.html":
-        response.headers["X-Frame-Options"] = "SAMEORIGIN"
     return response
 
 BOT_TOKEN  = _required_secret("BOT_TOKEN")
@@ -1669,12 +1661,7 @@ def vip_landing():
     launch_offer += """<style id="bectanse100-offer-cards">
       .b100-inline-offer{display:grid;gap:8px;margin:14px 0 12px}.b100-inline-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;border:1px solid rgba(255,107,32,.65);border-radius:10px;background:linear-gradient(100deg,rgba(255,83,21,.18),rgba(255,160,61,.08));color:#ffb06d;font:800 12px/1.25 Arial,sans-serif;letter-spacing:.03em;text-align:left;cursor:pointer}.b100-inline-trigger span:first-child{color:#fff;font-size:14px}.b100-inline-code{display:none;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px dashed rgba(255,166,81,.8);border-radius:10px;background:#ff5b1b12;color:#ffd0a7;font:800 13px/1.2 Arial,sans-serif}.b100-inline-code.is-visible{display:flex}.b100-inline-copy{border:0;border-radius:7px;padding:6px 8px;background:#fff;color:#281108;font-weight:900;cursor:pointer}@media(max-width:700px){.b100-inline-trigger{font-size:11px}.b100-inline-trigger span:first-child{font-size:13px}}</style>
     <script id="bectanse100-offer-cards-script">(function(){var links={one:'1_month',three:'3_months',year:'1_year'};function addCard(a){var parent=a.parentNode;if(!parent||parent.querySelector('[data-b100-offer]'))return;var box=document.createElement('div');box.className='b100-inline-offer';box.dataset.b100Offer='true';box.innerHTML='<button type="button" class="b100-inline-trigger"><span>−100 € immédiats</span><span>voir le code</span></button><div class="b100-inline-code"><span>BECTANSE100</span><button type="button" class="b100-inline-copy">Copier</button></div>';var trigger=box.querySelector('.b100-inline-trigger'),code=box.querySelector('.b100-inline-code'),copy=box.querySelector('.b100-inline-copy');trigger.onclick=function(){var shown=code.classList.toggle('is-visible');trigger.lastElementChild.textContent=shown?'masquer le code':'voir le code'};copy.onclick=function(){navigator.clipboard?.writeText('BECTANSE100');copy.textContent='Copié'};parent.insertBefore(box,a)}function render(){document.getElementById('b100-ribbon')?.remove();Object.keys(links).forEach(function(key){document.querySelectorAll('a[href*="/abonnement/checkout/'+links[key]+'"]').forEach(addCard)})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});else render();[600,1600,3200].forEach(function(wait){setTimeout(render,wait)});var observer=new MutationObserver(render);observer.observe(document.body,{childList:true,subtree:true});setTimeout(function(){observer.disconnect()},8000)})();</script>"""
-    # Load the isolated Christmas pricing layer directly in the VIP response.
-    # This is intentionally scoped to this page: the static Next bundle can
-    # replace the DOM after the global helper runs, whereas this late loader
-    # reliably reapplies the validated offer without touching another route.
-    noel_offer_loader = '<script src="/static/vip-modern/offre-noel-integration.js?v=20261201-3" defer></script>'
-    page = page.replace("</body>", launch_offer + noel_offer_loader + arrival_guard + candidature_guard + "</body>", 1)
+    page = page.replace("</body>", launch_offer + arrival_guard + candidature_guard + "</body>", 1)
     response.set_data(page)
     response.headers["Cache-Control"] = "no-store"
     response.headers.pop("ETag", None)
