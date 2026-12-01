@@ -385,6 +385,14 @@ def _secure_response(response):
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     return response
 
+
+@app.after_request
+def allow_same_origin_vip_offer_frame(response):
+    """Allow only the published VIP offer document inside the VIP page."""
+    if request.path == "/static/vip-modern/offre-noel.html":
+        response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    return response
+
 BOT_TOKEN  = _required_secret("BOT_TOKEN")
 ADMIN_ID   = _required_secret("ADMIN_ID")
 ADMIN_KEY  = _required_secret("ADMIN_KEY")
