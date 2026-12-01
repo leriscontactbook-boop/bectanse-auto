@@ -77,7 +77,7 @@
   }
   const observer = new MutationObserver(applyOffer);
   observer.observe(document.documentElement, { childList: true, subtree: true });
-  setTimeout(() => observer.disconnect(), 15000);
-  setTimeout(applyOffer, 300);
-  setTimeout(applyOffer, 1200);
+  setTimeout(() => observer.disconnect(), 30000);
+  [300, 1200, 3000, 6000, 10000].forEach((delay) => setTimeout(applyOffer, delay));
+  window.addEventListener("load", applyOffer, { once: true });
 })();
