@@ -70,7 +70,9 @@
     const section = document.getElementById(offerId);
     if (!section) return;
     offerHashHandled = true;
-    requestAnimationFrame(() => section.scrollIntoView({ block: "start", behavior: "auto" }));
+    // The VIP shell restores its hero position shortly after load.  Wait for
+    // that restoration before honoring a shared offer link.
+    setTimeout(() => section.scrollIntoView({ block: "start", behavior: "auto" }), 700);
   }
 
   function applyOffer() {
