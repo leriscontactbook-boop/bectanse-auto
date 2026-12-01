@@ -280,7 +280,7 @@ def inject_text_only_interface(response):
         return response
     response.direct_passthrough = False
     body = response.get_data(as_text=True)
-    marker = '<script src="/static/text-only-interface.js?v=20261011-channel" defer></script>'
+    marker = '<script src="/static/text-only-interface.js?v=20261201-offre-noel" defer></script>'
     if marker not in body:
         if "</head>" in body:
             body = body.replace("</head>", marker + "</head>", 1)
