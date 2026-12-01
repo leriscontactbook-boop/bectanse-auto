@@ -1673,7 +1673,7 @@ def vip_landing():
     # This is intentionally scoped to this page: the static Next bundle can
     # replace the DOM after the global helper runs, whereas this late loader
     # reliably reapplies the validated offer without touching another route.
-    noel_offer_loader = '<script src="/static/vip-modern/offre-noel-integration.js?v=20261201-3" defer></script>'
+    noel_offer_loader = '<script src="/static/vip-modern/offre-noel-integration.js?v=20261201-4" defer></script>'
     page = page.replace("</body>", launch_offer + noel_offer_loader + arrival_guard + candidature_guard + "</body>", 1)
     response.set_data(page)
     response.headers["Cache-Control"] = "no-store"
