@@ -587,6 +587,12 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
 
     @app.after_request
     def private_trial_headers(response):
+        if request.path == '/accesgratuit' and response.mimetype == 'text/html':
+            response.set_data(response.get_data(as_text=True).replace(
+                '<p>Crée ton compte BCT gratuit pour accéder à Explorer. Les 15 jours d’Académie commencent après la validation de ton rattachement et d’un dépôt unique d’au moins 350 € chez le broker partenaire.</p>',
+                '',
+                1,
+            ))
         if request.path.startswith(('/invitation-academie/','/offre-decouverte','/api/offre-decouverte','/admin/essais-broker','/admin/api/essais-broker','/decouverte/','/accesgratuit')):
             response.headers['Cache-Control']='private, no-store'
             response.headers['X-Robots-Tag']='noindex, nofollow, noarchive'
