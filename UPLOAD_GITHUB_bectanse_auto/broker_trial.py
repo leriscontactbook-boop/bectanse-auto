@@ -610,6 +610,7 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
                 1,
             )
             page = page.replace('<strong>Avant de déposer.</strong>', '', 1)
+            page = page.replace('<span class="private">Accès découverte · Sur candidature</span>', '', 1)
             page = page.replace(
                 '<div class="footer-bottom"><span>BECTANSE ACADÉMIE</span><span>Guide privé · 15 jours découverte</span></div>',
                 '',
