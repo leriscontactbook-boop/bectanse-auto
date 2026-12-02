@@ -55,3 +55,19 @@ body .vip-bridge{margin-top:24px!important;margin-bottom:32px!important}
  .discovery-mobile-signup a{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:12px 16px;border:1px solid #ffab76;border-radius:12px;background:#ff7529;color:#1c110a;font:750 16px/1.4 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-align:center;text-decoration:none;touch-action:manipulation}
  .discovery-mobile-signup a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 }
+
+/* The transition into the guide follows the light editorial section above it. */
+body.discovery-video-menu-ready .guide-intro{
+  width:100vw!important;
+  margin-left:calc(50% - 50vw)!important;
+  padding:clamp(38px,5vw,72px) max(28px,calc((100vw - 1180px)/2))!important;
+  background:#fbf7f1!important;
+  border-top:1px solid #ded2c5;
+  border-bottom:1px solid #ded2c5;
+}
+body.discovery-video-menu-ready .guide-intro .eyebrow{color:#a84b27!important}
+body.discovery-video-menu-ready .guide-intro h2{color:#151313!important}
+body.discovery-video-menu-ready .guide-intro p{color:#5d5752!important}
+@media(max-width:700px){
+  body.discovery-video-menu-ready .guide-intro{padding:32px 24px!important}
+}

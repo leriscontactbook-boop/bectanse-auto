@@ -626,6 +626,11 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
                 '',
                 1,
             )
+            page = page.replace(
+                '/static/discovery-video-menu.css?v=20261127-4',
+                '/static/discovery-video-menu.css?v=20261202-1',
+                1,
+            )
             response.set_data(page)
         if request.path.startswith(('/invitation-academie/','/offre-decouverte','/api/offre-decouverte','/admin/essais-broker','/admin/api/essais-broker','/decouverte/','/accesgratuit')):
             response.headers['Cache-Control']='private, no-store'
