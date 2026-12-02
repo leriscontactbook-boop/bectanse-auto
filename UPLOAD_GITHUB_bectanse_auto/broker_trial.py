@@ -599,6 +599,11 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
                 '',
                 1,
             )
+            page = page.replace(
+                '<p class="video-note">Tu as maintenant une vision claire de l’Académie. La suite est simple : créer ton compte de trading, faire vérifier ton rattachement, puis préparer ton accès de 15 jours.</p>',
+                '',
+                1,
+            )
             response.set_data(page)
         if request.path.startswith(('/invitation-academie/','/offre-decouverte','/api/offre-decouverte','/admin/essais-broker','/admin/api/essais-broker','/decouverte/','/accesgratuit')):
             response.headers['Cache-Control']='private, no-store'
