@@ -604,6 +604,17 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
                 '',
                 1,
             )
+            page = page.replace(
+                '<p>Tu as compris le fonctionnement. Si tu veux vivre l’expérience de l’intérieur pendant 15 jours, crée maintenant ton compte BCT gratuit et laisse l’équipe t’accompagner pour la suite.</p>',
+                '',
+                1,
+            )
+            page = page.replace('<strong>Avant de déposer.</strong>', '', 1)
+            page = page.replace(
+                '<div class="footer-bottom"><span>BECTANSE ACADÉMIE</span><span>Guide privé · 15 jours découverte</span></div>',
+                '',
+                1,
+            )
             response.set_data(page)
         if request.path.startswith(('/invitation-academie/','/offre-decouverte','/api/offre-decouverte','/admin/essais-broker','/admin/api/essais-broker','/decouverte/','/accesgratuit')):
             response.headers['Cache-Control']='private, no-store'
