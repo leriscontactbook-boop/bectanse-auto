@@ -612,6 +612,16 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
             page = page.replace('<strong>Avant de déposer.</strong>', '', 1)
             page = page.replace('<span class="private">Accès découverte · Sur candidature</span>', '', 1)
             page = page.replace(
+                '<p>Tu as vu l’Académie. Tu connais le parcours. Crée maintenant ton compte BCT gratuit, puis suis le guide broker. L’équipe étudie ta candidature et vérifie chaque étape avant l’activation de tes 15 jours.</p>',
+                '',
+                1,
+            )
+            page = page.replace(
+                '<p class="caption">Tu ne crées pas un abonnement. Tu ouvres ton accès, puis l’équipe valide ton parcours avant toute activation.</p>',
+                '',
+                1,
+            )
+            page = page.replace(
                 '<div class="footer-bottom"><span>BECTANSE ACADÉMIE</span><span>Guide privé · 15 jours découverte</span></div>',
                 '',
                 1,
