@@ -39,7 +39,7 @@ class Lab:
             send_telegram=lambda *a,**kw:False)['service']
         self.client=self.app.test_client()
         with self.client.session_transaction() as s:s.update(admin_authenticated=True,broker_trial_csrf='test-csrf')
-    def raw(self):return pg8000.native.Connection(user=getpass.getuser(),host='localhost',database=self.db)
+    def raw(self):return pg8000.native.Connection(user=os.environ.get('BROKER_TRIAL_TEST_USER',getpass.getuser()),host='localhost',database=self.db)
     def conn(self):
         c=self.raw();c.run('SET search_path TO '+self.schema);return c
     def close(self):
