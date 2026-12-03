@@ -212,6 +212,34 @@ try:
  last_id=svc.state('BCT-QAPAGE204')['id']
  r=get('/admin/api/essais-broker?filter=action&page=5&trial_id='+last_id,cl=adm)
  check('admin_deep_link_ignores_page_filter',r.status_code==200 and len(r.json['trials'])==1 and r.json['trials'][0]['id']==last_id)
+ # Team-reviewed deposits must not depend on a member clicking request_deposit.
+ # This suite runs inside a disposable schema and captures all outbound mail.
+ for index,deposit_stage in enumerate(('deposit_ready','deposit_correction')):
+  deposit_code='BCT-QAPAGE'+str(index)
+  def deposit_review(action,data):
+   return adm.post('/admin/api/essais-broker/'+deposit_code+'/'+action,json=data,base_url=origin,headers={**headers,'X-CSRF-Token':at})
+  evidence={**activation,'deposit_reference':'QA-TEAM-DEPOSIT-'+str(index)}
+  r=deposit_review('activate',evidence);check('team_deposit_requires_referral_'+deposit_stage,r.status_code==409)
+  svc.member_action(deposit_code,'request_referral',{**ref,'broker_email':'qa-page-'+str(index)+'@example.invalid','broker_reference':'QA-TEAM-ACCOUNT-'+str(index)})
+  r=deposit_review('confirm_referral',{'account_matches':True,'affiliate_confirmed':True,'documents_verified':True})
+  check('team_referral_ready_'+deposit_stage,r.status_code==200)
+  if deposit_stage=='deposit_correction':
+   r=deposit_review('correct_deposit',{'note':'QA préciser la référence du dépôt'})
+   check('team_can_request_deposit_clarification',r.status_code==200)
+  r=get('/admin/api/essais-broker?filter=deposit&q='+deposit_code,cl=adm)
+  check('pending_deposit_filter_'+deposit_stage,r.status_code==200 and r.json['total']==1 and r.json['trials'][0]['status']==deposit_stage)
+  check('no_member_declaration_'+deposit_stage,svc.state(deposit_code)['deposit_requested_at'] is None)
+  r=deposit_review('activate',{**evidence,'deposit_amount_cents':34999})
+  check('team_deposit_minimum_'+deposit_stage,r.status_code==400)
+  r=deposit_review('activate',evidence)
+  check('team_deposit_activation_'+deposit_stage,r.status_code==200 and r.json['state']['status']=='active')
+  end=svc.state(deposit_code)['ends_at']
+  r=deposit_review('activate',evidence)
+  check('team_deposit_no_extension_'+deposit_stage,r.status_code==200 and svc.state(deposit_code)['ends_at']==end)
+  audit=c.run("SELECT details FROM broker_trial_events WHERE trial_id=:id AND event='activated'",id=svc.state(deposit_code)['id'])
+  check('team_deposit_audited_'+deposit_stage,len(audit)==1 and audit[0][0]['from']==deposit_stage and audit[0][0]['review_source']=='team_review')
+  r=get('/admin/api/essais-broker?filter=deposit&q='+deposit_code,cl=adm)
+  check('activated_leaves_pending_deposits_'+deposit_stage,r.json['total']==0)
  # Ownership is enforced even when the visitor carries another invitation.
  wrong=mod.app.test_client()
  with wrong.session_transaction(base_url=origin) as sess:sess['member_code']='BCT-QAPAGE204'
