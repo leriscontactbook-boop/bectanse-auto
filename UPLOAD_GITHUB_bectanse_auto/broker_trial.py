@@ -300,8 +300,10 @@ class BrokerTrialService:
                 if type(data['deposit_amount_cents']) is not int or data['deposit_amount_cents'] < 35000 or data['deposit_currency']!='EUR' or type(data['deposit_operations']) is not int or data['deposit_operations']!=1:
                     raise TrialError('Un seul dépôt confirmé d’au moins 350 EUR est requis',400)
                 reference=clean(data['deposit_reference'],'Référence de transaction',120).upper()
-                if trial['status']!='deposit_pending' or not trial['referral_reviewed_at'] or not eligibility(member):
+                if trial['status'] not in ('deposit_ready','deposit_pending','deposit_correction') or not trial['referral_reviewed_at'] or not eligibility(member):
                     raise TrialError('Le dossier ne permet pas une activation')
+                previous_status=trial['status']
+                member_requested=bool(trial['deposit_requested_at'])
                 trial=row_dict(c,'''UPDATE broker_trials SET status='active',version=version+1,
                     approved_at=NOW(),approved_by=:actor,ends_at=NOW()+INTERVAL '15 days',review_note='',
                     deposit_reference=:reference,deposit_amount_cents=:amount,deposit_currency='EUR',
@@ -311,14 +313,16 @@ class BrokerTrialService:
                     broker_trial_until=:end,date_fin=:legacy_end WHERE code=:code''',
                     id=trial['id'],start=trial['approved_at'],end=trial['ends_at'],
                     legacy_end=utc(trial['ends_at']).replace(tzinfo=None),code=code)
-                self._audit(c,trial,actor,'activated',{'deposit_reference':reference,'amount_cents':data['deposit_amount_cents'],'currency':'EUR'})
+                self._audit(c,trial,actor,'activated',{'deposit_reference':reference,'amount_cents':data['deposit_amount_cents'],'currency':'EUR',
+                    'from':previous_status,'to':'active','member_requested':member_requested,
+                    'review_source':'member_request' if previous_status=='deposit_pending' else 'team_review'})
                 self._queue(c,trial,'activated',telegram=True)
                 return trial
             if action in ('correct_referral','correct_deposit','reject','revoke'):
                 if set(data)!={'note'}:
                     raise TrialError('Un motif est requis',400)
                 note=clean(data['note'],'Motif',1000)
-                allowed={'correct_referral':('referral_pending',),'correct_deposit':('deposit_pending',),
+                allowed={'correct_referral':('referral_pending',),'correct_deposit':('deposit_ready','deposit_pending','deposit_correction'),
                          'reject':('invited','referral_pending','referral_correction','deposit_ready','deposit_pending','deposit_correction'),
                          'revoke':('active',)}
                 target={'correct_referral':'referral_correction','correct_deposit':'deposit_correction','reject':'rejected','revoke':'revoked'}[action]
@@ -714,7 +718,7 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
         page=page_arg('page');candidate_page=page_arg('candidate_page');size=50
         query='%'+request.args.get('q','').strip()[:100]+'%'
         candidate_query='%'+request.args.get('candidate_q','').strip()[:100]+'%'
-        filters={'action':"t.status IN ('referral_pending','deposit_pending')",'waiting':"t.status IN ('invited','referral_correction','deposit_ready','deposit_correction')",'active':"t.status='active'",'all':'TRUE'}
+        filters={'action':"t.status IN ('referral_pending','deposit_pending')",'waiting':"t.status IN ('invited','referral_correction')",'deposit':"t.status IN ('deposit_ready','deposit_correction')",'active':"t.status='active'",'all':'TRUE'}
         where=filters.get(request.args.get('filter','all'),'TRUE')+" AND (m.nom ILIKE :q OR m.email ILIKE :q OR t.member_code ILIKE :q OR t.broker_email ILIKE :q OR t.broker_reference ILIKE :q)"
         target_id=request.args.get('trial_id','').strip()
         if target_id:
