@@ -800,10 +800,14 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
             totals=dict(c.run('SELECT status,COUNT(*) FROM broker_trials GROUP BY status'))
             total=c.run('SELECT COUNT(*) FROM broker_trials t JOIN members m ON m.code=t.member_code WHERE '+where,**trial_params)[0][0]
             trials=c.run("""SELECT t.*,m.nom,m.email,m.telephone AS member_phone,
-                m.first_name AS member_first_name,m.last_name AS member_last_name
+                m.first_name AS member_first_name,m.last_name AS member_last_name,
+                m.access_level,m.email_verified_at,m.admin_suspended,m.stripe_subscription_id,
+                m.billing_status,m.manual_access_until
                 FROM broker_trials t JOIN members m ON m.code=t.member_code WHERE """+where+" ORDER BY CASE WHEN t.status IN ('referral_pending','deposit_pending') THEN 0 ELSE 1 END,t.updated_at ASC,t.id LIMIT :size OFFSET :offset",**trial_params,size=size,offset=(page-1)*size)
             columns=[col['name'] for col in c.columns];trials=[dict(zip(columns,row)) for row in trials]
-            for trial in trials:trial['invitation_url']=service.invitation_url(trial)
+            for trial in trials:
+                trial['invitation_url']=service.invitation_url(trial)
+                trial['eligibility_reasons']=eligibility_reasons(trial)
             candidate_total=c.run('SELECT COUNT(*) FROM members WHERE '+candidate_where,q=candidate_query)[0][0]
             candidates=c.run('SELECT code,nom,email FROM members WHERE '+candidate_where+' ORDER BY created_at DESC,code LIMIT :size OFFSET :offset',q=candidate_query,size=size,offset=(candidate_page-1)*size)
             jobs=c.run('SELECT status,COUNT(*) FROM broker_trial_outbox GROUP BY status')
