@@ -103,6 +103,8 @@ class TrialError(ValueError):
 def ensure_trial_schema(conn):
     for sql in DDL:
         conn.run(sql)
+    from broker_affiliation import ensure_schema as ensure_affiliation_schema
+    ensure_affiliation_schema(conn)
     for (link_id,) in conn.run('SELECT id FROM broker_discovery_links WHERE short_code IS NULL'):
         conn.run('UPDATE broker_discovery_links SET short_code=:code WHERE id=:id AND short_code IS NULL',
                  code=secrets.token_urlsafe(12),id=link_id)
@@ -896,6 +898,8 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
                 c.close()
             service.dispatch()
 
+    from broker_affiliation import register_affiliation
+    affiliation=register_affiliation(app,get_conn,admin_required,require_write,csrf_token,actor)
     from broker_discovery import register_discovery
     discovery = register_discovery(app,service,get_conn,get_member,admin_required,
         require_write,csrf_token,actor,enabled,send_verification)

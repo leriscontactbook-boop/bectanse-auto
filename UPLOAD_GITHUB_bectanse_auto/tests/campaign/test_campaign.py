@@ -1,5 +1,5 @@
 """Exercise deployed signup code in a disposable schema, with all email transport captured."""
-import os,sys,json,re,uuid,hashlib,io,urllib.request,smtplib
+import os,sys,json,re,uuid,hashlib,io,urllib.request,smtplib,html
 from pathlib import Path
 from urllib.parse import urlparse
 os.environ['BECTANSE_SKIP_STARTUP']='1'
@@ -58,7 +58,9 @@ try:
  c=mod.get_conn()
  from campaign_signup import ensure_schema
  ensure_schema(c)
- c.run("INSERT INTO broker_discovery_links(id,label,created_by,is_campaign) VALUES('campaign-accesgratuit','QA campaign','qa',TRUE)")
+ from broker_trial import ensure_trial_schema,BROKER_URL
+ ensure_trial_schema(c)
+ c.run("INSERT INTO broker_discovery_links(id,label,created_by,is_campaign) VALUES('campaign-accesgratuit','QA campaign','qa',TRUE) ON CONFLICT(id) DO NOTHING")
  origin='https://acces.bectanse-academie.com';headers={'Origin':origin,'Sec-Fetch-Site':'same-origin'}
  client=mod.app.test_client()
  def check(label,ok,**detail):
@@ -159,11 +161,11 @@ try:
  r=owner.post('/offre-decouverte/ouvrir-broker',data={},base_url=origin,headers=headers,follow_redirects=False)
  check('broker_link_missing_csrf_denied',r.status_code==403)
  r=owner.post('/offre-decouverte/ouvrir-broker',data={'csrf':mt},base_url=origin,headers=headers,follow_redirects=False)
- check('broker_link_is_csrf_protected_post',r.status_code==303 and r.location==mod.BROKER_URL)
+ check('broker_link_is_csrf_protected_post',r.status_code==303 and r.location==BROKER_URL)
  opened=c.run('SELECT broker_opened_at FROM broker_trials WHERE member_code=:code',code=code)[0][0]
  check('broker_link_click_is_audited',opened is not None)
  subject,mail=svc_live.email_content(svc_live.state(code),'invited')
- check('broker_invitation_email_has_direct_link','Créer mon compte broker' in mail and mod.BROKER_URL in mail)
+ check('broker_invitation_email_has_direct_link','Créer mon compte broker' in mail and BROKER_URL in html.unescape(mail))
  c.run("UPDATE broker_trials SET invited_at=NOW()-INTERVAL '25 hours' WHERE member_code=:code",code=code)
  svc_live.sweep()
  queued=c.run("SELECT 1 FROM broker_trial_outbox WHERE trial_id=:id AND event='broker_reminder_1d'",id=original_trial['id'])
@@ -281,6 +283,24 @@ try:
  snapshot_write('qa-only',{'observed_at':2,'events':[]})
  snapshot_write('qa-only',{'observed_at':1,'events':[{'title':'obsolete'}]})
  check('shared_snapshot_does_not_regress',snapshot_read('qa-only')['observed_at']==2)
+ # FX observation is additive: never changes eligibility, access or delivery intents.
+ from broker_affiliation import AffiliationService,assess
+ check('fx_default_off',c.run('SELECT mode FROM broker_affiliation_settings WHERE id=1')==[['off']])
+ before_fx={table:c.run('SELECT * FROM '+table+' ORDER BY 1') for table in ('members','broker_trials','broker_trial_events','broker_trial_outbox')}
+ os.environ['FX_AFFILIATION_CONTRACT']=json.dumps({'rows':'rows','total':'total','trader_id':'id','name':'name','broker':'broker'})
+ os.environ['FX_AFFILIATION_BROKER']='qa-only'
+ class FakeFX:
+  def get(self,*a,**kw):return {'rows':[],'total':0}
+ fx=AffiliationService(mod.get_conn,FakeFX)
+ fx.settings('observe','qa');fx.sync('qa')
+ check('fx_observation_changes_no_business_data',all(c.run('SELECT * FROM '+table+' ORDER BY 1')==rows for table,rows in before_fx.items()))
+ check('fx_observation_logged',fx.status()['runs'][0][1]=='success')
+ fx.settings('off','qa')
+ check('fx_manual_mode_restored',fx.status()['mode']=='off')
+ fx_trial={'first_name':'Jean','last_name':'Dupont','broker_reference':''}
+ fx_row={'trader_id':'qa-123','name':'Jean Dupont','first_deposit':'350.00','currency':'USD','deposit_reference':'qa-tx'}
+ check('fx_usd_never_counts_as_eur',assess(fx_trial,[fx_row],set())[0]=='deposit_review')
+ check('fx_homonyms_require_manual',assess(fx_trial,[fx_row,fx_row],set())[0]=='ambiguous')
  print('QA_RESULT '+json.dumps({'tests':results,'passed':len(results)},ensure_ascii=False))
  c.close()
 except Exception:
