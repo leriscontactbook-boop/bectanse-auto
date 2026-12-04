@@ -38,7 +38,7 @@ DDL = (
  first_name TEXT NOT NULL DEFAULT '',last_name TEXT NOT NULL DEFAULT '',
  broker_email TEXT NOT NULL DEFAULT '',broker_reference TEXT NOT NULL DEFAULT '',
  phone TEXT NOT NULL DEFAULT '',review_note TEXT NOT NULL DEFAULT '',
- invited_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),invited_by TEXT NOT NULL,
+ invited_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),invited_by TEXT NOT NULL,broker_opened_at TIMESTAMPTZ,
  referral_requested_at TIMESTAMPTZ,referral_reviewed_at TIMESTAMPTZ,referral_reviewed_by TEXT,
  deposit_requested_at TIMESTAMPTZ,approved_at TIMESTAMPTZ,approved_by TEXT,ends_at TIMESTAMPTZ,
  deposit_reference TEXT,deposit_amount_cents INTEGER,deposit_currency TEXT,
@@ -48,6 +48,7 @@ DDL = (
  AND deposit_amount_cents>=35000 AND deposit_currency='EUR' AND deposit_operations=1
  AND deposit_reference IS NOT NULL AND ends_at IN (approved_at+INTERVAL '15 days', approved_at+INTERVAL '30 days'))))
 """,
+"""ALTER TABLE broker_trials ADD COLUMN IF NOT EXISTS broker_opened_at TIMESTAMPTZ""",
 """DO $$ DECLARE c RECORD; BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='broker_trials'::regclass AND conname='broker_trials_active_window_check' AND pg_get_constraintdef(oid) LIKE '%deposit_amount_cents >= 35000%') THEN
   FOR c IN SELECT conname FROM pg_constraint WHERE conrelid='broker_trials'::regclass AND contype='c' AND pg_get_constraintdef(oid) LIKE '%approved_at%' AND pg_get_constraintdef(oid) LIKE '%ends_at%' LOOP
@@ -118,16 +119,33 @@ def utc(value):
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
+def eligibility_reasons(member, now=None):
+    """Return the actual blockers without weakening the new-customer safeguards."""
+    if not member:
+        return ['compte introuvable']
+    now=now or datetime.now(timezone.utc)
+    reasons=[]
+    if str(member.get('code','')).upper()=='BCT-DEMO2026':
+        reasons.append('le compte de démonstration ne peut pas recevoir cet essai')
+    if member.get('access_level') not in ('explorer','demo'):
+        reasons.append('le compte ne possède plus un accès Explorer ou démo')
+    if not member.get('email_verified_at') or not member.get('email'):
+        reasons.append('l’adresse e-mail n’est pas confirmée')
+    if member.get('admin_suspended'):
+        reasons.append('le compte est suspendu par l’administration')
+    if member.get('stripe_subscription_id'):
+        reasons.append('un abonnement Académie est déjà rattaché au compte')
+    manual_until=utc(member.get('manual_access_until'))
+    if manual_until and manual_until>now:
+        reasons.append('un accès manuel est encore actif')
+    if str(member.get('billing_status') or '').lower() in ('active','trialing','past_due','unpaid','canceled','paused'):
+        reasons.append('l’historique de facturation du compte ne permet pas cet essai')
+    return reasons
+
+
 def eligibility(member):
     """Never infer new-customer eligibility from an active flag or future date."""
-    return bool(member and str(member.get('code','')).upper() != 'BCT-DEMO2026'
-                and member.get('access_level') in ('explorer','demo')
-                and member.get('email_verified_at') and member.get('email')
-                and not member.get('admin_suspended')
-                and not member.get('stripe_subscription_id')
-                and not member.get('manual_access_until')
-                and str(member.get('billing_status') or '').lower() not in
-                ('active','trialing','past_due','unpaid','canceled','paused'))
+    return not eligibility_reasons(member)
 
 
 def clean(value, label, limit=120):
@@ -203,6 +221,14 @@ class BrokerTrialService:
             conn.run('''INSERT INTO broker_trial_outbox(trial_id,event,version,channel)
                 VALUES(:id,:event,:version,:channel) ON CONFLICT DO NOTHING''',
                 id=trial['id'],event=event,version=trial['version'],channel=channel)
+
+    def _queue_broker_reminder(self, conn, trial, event):
+        """Queue a transactional reminder once, without changing trial state."""
+        conn.run('''INSERT INTO broker_trial_outbox(trial_id,event,version,channel)
+            SELECT :id,:event,:version,'email'
+            WHERE NOT EXISTS (SELECT 1 FROM broker_trial_outbox
+                              WHERE trial_id=:id AND event=:event AND channel='email')
+            ON CONFLICT DO NOTHING''', id=trial['id'],event=event,version=trial['version'])
 
     def _advance(self, conn, trial, state, actor, event, note='', telegram=False):
         updated = row_dict(conn,'''UPDATE broker_trials SET status=:status,review_note=:note,
@@ -285,8 +311,9 @@ class BrokerTrialService:
                     return trial
                 if trial['status']!='referral_pending':
                     raise TrialError('Demande de rattachement attendue')
-                if not eligibility(member):
-                    raise TrialError('Compte non éligible')
+                blockers=eligibility_reasons(member)
+                if blockers:
+                    raise TrialError('Compte non éligible : '+'. '.join(blockers))
                 c.run('''UPDATE broker_trials SET referral_reviewed_at=NOW(),referral_reviewed_by=:actor
                     WHERE id=:id''',actor=actor,id=trial['id'])
                 return self._advance(c,trial,'deposit_ready',actor,'referral_confirmed')
@@ -350,14 +377,25 @@ class BrokerTrialService:
         # DB locks serialize multiple web workers. Rights already fail closed at expiry.
         c=self.get_conn()
         try:
-            codes=[r[0] for r in c.run("SELECT member_code FROM broker_trials WHERE status='active'")]
+            codes=[r[0] for r in c.run("SELECT member_code FROM broker_trials WHERE status IN ('active','invited')")]
         finally:
             c.close()
         for code in codes:
             with transaction(self.get_conn) as c:
                 member=self._member(c,code)
                 trial=self._trial(c,code)
-                if not trial or trial['status']!='active':
+                if not trial or trial['status'] not in ('active','invited'):
+                    continue
+                if trial['status']=='invited':
+                    # These are operational messages needed to complete the account-opening flow,
+                    # not newsletter or promotional messages. Once the member submits their broker
+                    # details, the reminder sequence stops automatically.
+                    age=datetime.now(timezone.utc)-utc(trial['invited_at'])
+                    if not trial.get('referral_requested_at'):
+                        if age>=timedelta(days=3):
+                            self._queue_broker_reminder(c,trial,'broker_reminder_3d')
+                        elif age>=timedelta(days=1):
+                            self._queue_broker_reminder(c,trial,'broker_reminder_1d')
                     continue
                 if utc(trial['ends_at'])<=datetime.now(timezone.utc):
                     self._advance(c,trial,'expired','system','expired')
@@ -389,13 +427,15 @@ class BrokerTrialService:
                 m=row_dict(c,'SELECT code,nom,email,access_level FROM members WHERE code=:code',code=t['member_code'])
             finally:
                 c.close()
-            expected={'invited':('invited',),'referral_requested':('referral_pending',),
+            expected={'invited':('invited',),'broker_reminder_1d':('invited',),'broker_reminder_3d':('invited',),
+                      'referral_requested':('referral_pending',),
                       'referral_confirmed':('deposit_ready',),'deposit_requested':('deposit_pending',),
                       'referral_correction':('referral_correction',),'deposit_correction':('deposit_correction',),
                       'activated':('active',),'expired':('expired',),'revoked':('revoked',),'rejected':('rejected',)}
             allowed=expected.get(job['event'],('active',))
+            access_reminder=job['event'].startswith('reminder_') or job['event']=='expired'
             skipped=(not m or t['status'] not in allowed or
-                     (job['event'].startswith('reminder_') or job['event']=='expired') and m.get('access_level')!='broker_trial' and t['status']!='expired')
+                     access_reminder and m.get('access_level')!='broker_trial' and t['status']!='expired')
             if job['event']=='expired' and m and m.get('access_level')!='explorer':
                 skipped=True
             ok=False
@@ -433,7 +473,9 @@ class BrokerTrialService:
         end=utc(t.get('ends_at'))
         date=end.astimezone(ZoneInfo('Europe/Paris')).strftime('%d/%m/%Y à %H:%M') if end else ''
         content={
-          'invited':('Ton invitation privée à l’Académie','Ton compte BCT reste en démo. Découvre les vidéos et le parcours. Avant tout dépôt, notre équipe devra confirmer ton rattachement au broker.'),
+          'invited':('Ton compte BCT est prêt : crée ton compte broker','Crée maintenant ton compte chez notre broker partenaire, puis reviens sur ton espace BCT pour renseigner l’e-mail utilisé. Cette étape permet à l’équipe de vérifier ton rattachement avant toute activation.'),
+          'broker_reminder_1d':('Ton accès gratuit attend ton compte broker','Ton compte BCT est déjà créé. Il te reste à ouvrir ton compte chez notre broker partenaire, puis à renseigner l’e-mail utilisé dans ton espace BCT. L’équipe pourra alors vérifier ton rattachement.'),
+          'broker_reminder_3d':('Finalise ton parcours pour profiter de ton accès gratuit','Ton compte BCT est prêt. Crée ton compte chez notre broker partenaire et renseigne l’e-mail utilisé dans ton espace BCT afin que l’équipe puisse vérifier ton rattachement.'),
           'referral_requested':('Nous avons reçu ta demande de rattachement','Ton dossier est enregistré. Attends la confirmation de l’équipe avant de déposer ton capital. Ton compte BCT reste en démo.'),
           'referral_confirmed':('Ton rattachement est confirmé','L’équipe a vérifié ton rattachement. Tu peux reprendre le guide et effectuer un dépôt unique d’au moins 350 € selon les conditions du broker. Ce minimum correspond à la gestion du risque 0,01 ; 500 € ou plus est recommandé pour la gestion du risque 0,02, sans garantie de résultat. Ton compte BCT reste en démo jusqu’au contrôle final. Le trading comporte un risque de perte du capital.'),
           'deposit_requested':('Ton dépôt est en cours de vérification','Ta déclaration est enregistrée. Notre équipe vérifie le dépôt auprès du broker. Aucun accès membre n’est encore activé.'),
@@ -446,7 +488,9 @@ class BrokerTrialService:
         }
         subject,text=content.get(event,('Tes 15 jours offerts arrivent à échéance',f'Ton accès offert se termine le {date}, heure de Paris. Aucun renouvellement automatique : tu choisis librement de poursuivre ou de retrouver le mode démo.'))
         note=f'<p>Retour de l’équipe : {html.escape(t["review_note"])}</p>' if t.get('review_note') else ''
-        body=f'''<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#202124;line-height:1.7;max-width:620px;margin:24px auto;padding:20px"><p>Bectanse Académie</p><h1 style="font-size:24px">{html.escape(subject)}</h1><p>{html.escape(text)}</p>{note}<p><a href="{html.escape(self.invitation_url(t),quote=True)}" style="display:inline-block;background:#ff762f;color:#211007;padding:13px 22px;border-radius:8px;text-decoration:none">Retrouver mon parcours</a></p><p>Connecte-toi avec ton accès BCT habituel. Ne transmets jamais ton code ni tes mots de passe à un tiers.</p><p style="font-size:12px">Message de suivi de ton offre privée, sans inscription automatique à une newsletter.</p></body></html>'''
+        broker_cta=(f'<p><a href="{html.escape(BROKER_URL,quote=True)}" style="display:inline-block;background:#ff762f;color:#211007;padding:13px 22px;border-radius:8px;text-decoration:none">Créer mon compte broker</a></p>'
+                    if event in {'invited','broker_reminder_1d','broker_reminder_3d'} else '')
+        body=f'''<!doctype html><html lang="fr"><body style="font-family:Arial,sans-serif;color:#202124;line-height:1.7;max-width:620px;margin:24px auto;padding:20px"><p>Bectanse Académie</p><h1 style="font-size:24px">{html.escape(subject)}</h1><p>{html.escape(text)}</p>{note}{broker_cta}<p><a href="{html.escape(self.invitation_url(t),quote=True)}" style="display:inline-block;background:#ff762f;color:#211007;padding:13px 22px;border-radius:8px;text-decoration:none">Reprendre mon parcours BCT</a></p><p>Connecte-toi avec ton accès BCT habituel. Ne transmets jamais ton code ni tes mots de passe à un tiers.</p><p style="font-size:12px">Message nécessaire au suivi de ton offre privée, sans inscription automatique à une newsletter.</p></body></html>'''
         return subject,body
 
 
@@ -455,7 +499,7 @@ def public_state(t):
         return None
     return {k:(utc(v).isoformat() if isinstance(v,datetime) else v) for k,v in t.items()
             if k in {'id','status','first_name','last_name','broker_email','broker_reference','phone',
-                     'review_note','approved_at','ends_at','version'}}
+                     'review_note','approved_at','ends_at','broker_opened_at','version'}}
 
 
 def register_broker_trial(app, *, get_conn, get_member, login_required, admin_required,
@@ -691,6 +735,29 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
         for field,source in [('first_name','first_name'),('last_name','last_name'),('broker_email','email'),('phone','telephone')]:
             if not state.get(field):state[field]=identity.get(source,'')
         return jsonify(ok=True,state=state,csrf=csrf_token(),whatsapp_url=_whatsapp_url(),broker_url=BROKER_URL)
+
+    @app.post('/offre-decouverte/ouvrir-broker')
+    @login_required
+    def broker_trial_open_broker():
+        """Record an intentional broker-link click, then leave the BCT journey.
+
+        This is deliberately a CSRF-protected POST: prefetchers and link scanners must
+        never be able to record a conversion action on behalf of a member.
+        """
+        code,public_trial=invited_member()
+        expected=session.get('broker_trial_csrf','')
+        supplied=request.form.get('csrf','')
+        if not expected or not secrets.compare_digest(expected,supplied):
+            abort(403)
+        if public_trial['status'] not in ('invited','referral_correction'):
+            return redirect('/offre-decouverte',code=303)
+        with transaction(get_conn) as c:
+            trial=service._trial(c,code)
+            if trial and trial['status'] in ('invited','referral_correction') and not trial.get('broker_opened_at'):
+                trial=row_dict(c,'''UPDATE broker_trials SET broker_opened_at=NOW(),updated_at=NOW()
+                    WHERE id=:id RETURNING *''',id=trial['id'])
+                service._audit(c,trial,code,'broker_opened')
+        return redirect(BROKER_URL,code=303)
 
     @app.post('/api/offre-decouverte/<action>')
     @login_required
