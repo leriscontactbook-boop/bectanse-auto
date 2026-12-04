@@ -3,7 +3,7 @@ import re
 import uuid
 from datetime import datetime, timezone
 from urllib.parse import quote
-from broker_trial import transaction, row_dict, TrialError, utc
+from broker_trial import transaction, row_dict, TrialError, utc, BROKER_URL
 
 DDL=("""CREATE TABLE IF NOT EXISTS broker_trial_contacts (
  id TEXT PRIMARY KEY,trial_id TEXT NOT NULL REFERENCES broker_trials(id),actor TEXT NOT NULL,
@@ -37,7 +37,7 @@ def stage_for(t,f):
 def draft(t,f,origin):
     stage=stage_for(t,f)
     texts={
-      'invited':('Inscription broker à terminer','Ton compte BCT est prêt. As-tu pu créer ton compte chez notre broker partenaire ? Reprends ton parcours BCT pour accéder au lien d’inscription. Si tu es déjà inscrit, indique-nous les informations utilisées pour que nous retrouvions ton rattachement. Attends sa confirmation avant tout dépôt.'),
+      'invited':('Inscription broker à terminer','Ton compte BCT est prêt. As-tu pu créer ton compte chez notre broker partenaire ? Utilise directement notre lien partenaire ci-dessous pour créer ton compte Bullwaves. Si tu es déjà inscrit, indique-nous les informations utilisées pour que nous retrouvions ton rattachement. Attends sa confirmation avant tout dépôt.'),
       'referral_pending':('Rattachement en cours de contrôle','Nous vérifions le rattachement de ton compte broker. Nous te confirmerons la prochaine étape. Attends cette confirmation avant d’effectuer un dépôt.'),
       'referral_correction':('Informations du compte à préciser','Nous avons besoin d’une précision sur ton compte broker. Consulte le retour de l’équipe dans ton parcours BCT. N’effectue pas de dépôt avant confirmation du rattachement.'),
       'deposit_ready':('Dépôt à effectuer','Ton rattachement est confirmé. Si tu souhaites poursuivre ton essai, tu peux effectuer un dépôt unique d’au moins 350 € chez le broker. Si tu as déjà déposé, ne refais pas de dépôt : demande sa vérification dans ton parcours BCT. L’équipe contrôle le dépôt avant d’activer l’accès. Le trading comporte un risque de perte du capital.'),
@@ -51,7 +51,8 @@ def draft(t,f,origin):
     }
     label,message=texts[stage]
     name=(t.get('nom') or '').strip()
-    return stage,label,'Bonjour'+(' '+name if name else '')+',\n\n'+message+'\n\n'+origin+'/offre-decouverte\n\nL’équipe Bectanse Académie'
+    link=('Créer mon compte Bullwaves via le lien partenaire :\n'+BROKER_URL) if stage=='invited' else ('Mon parcours BCT :\n'+origin+'/offre-decouverte')
+    return stage,label,'Bonjour'+(' '+name if name else '')+',\n\n'+message+'\n\n'+link+'\n\nL’équipe Bectanse Académie'
 
 
 class ContactService:

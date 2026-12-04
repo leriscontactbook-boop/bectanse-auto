@@ -759,6 +759,8 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
                 trial=row_dict(c,'''UPDATE broker_trials SET broker_opened_at=NOW(),updated_at=NOW()
                     WHERE id=:id RETURNING *''',id=trial['id'])
                 service._audit(c,trial,code,'broker_opened')
+        if request.headers.get('Accept')=='application/json':
+            return jsonify(ok=True)
         return redirect(BROKER_URL,code=303)
 
     @app.post('/api/offre-decouverte/<action>')

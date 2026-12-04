@@ -2,7 +2,7 @@ import uuid
 import pytest
 from test_broker_affiliation import lab,seed,automatic,age_sync
 from broker_contacts import ContactService,phone_number,draft
-from broker_trial import TrialError
+from broker_trial import TrialError, BROKER_URL
 
 
 def svc(lab):return ContactService(lab.conn,'https://example.invalid')
@@ -21,7 +21,10 @@ def test_phone_format():
 @pytest.mark.parametrize('state',['invited','referral_pending','referral_correction','deposit_ready','deposit_pending','deposit_correction','active','expired','revoked','rejected'])
 def test_stage_drafts(state):
     stage,label,msg=draft({'status':state,'nom':'Jean'},None,'https://example.invalid')
-    assert stage==state and label and 'Jean' in msg and '/offre-decouverte' in msg
+    assert stage==state and label and 'Jean' in msg
+    if state=='invited':
+        assert BROKER_URL in msg and '/offre-decouverte' not in msg
+    else:assert '/offre-decouverte' in msg
     if state in ('deposit_pending','deposit_correction'):assert 'second' in msg or 'refais pas' in msg
 
 def test_observed_deposit_never_asks_another_deposit():
