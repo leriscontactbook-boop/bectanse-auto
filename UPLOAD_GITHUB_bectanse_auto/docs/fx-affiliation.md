@@ -68,3 +68,13 @@ La validation des 350 EUR reste manuelle. Les messages WhatsApp nécessitent une
 Remettre le mode sur `off` pour arrêter les observations. Les tables ajoutées peuvent rester en place sans effet sur l'ancienne version.
 Le déploiement d’observation précédent est `891bfc55-1dfe-462c-a764-2270fccbc186` (commit `2d09e54`).
 Ne pas redéployer le service runtime ou modifier le serveur MT5 pour cette phase.
+
+## Contacts WhatsApp de l’équipe
+
+Les fiches des essais privés et de l’assistance FX proposent un brouillon adapté à l’étape, modifiable avant ouverture de WhatsApp. Le numéro international est vérifié et peut être corrigé pour ce contact sans modifier la fiche membre. Aucun message WhatsApp n’est envoyé par le serveur.
+
+La préparation réserve le dossier pendant 15 minutes. Un autre équipier ne peut pas préparer un second contact simultané. Un WhatsApp confirmé ou un email envoyé depuis moins de 24 heures exige une confirmation explicite avant une nouvelle préparation. L’étape est revérifiée avant l’ouverture de WhatsApp ; une évolution vers dépôt détecté/déclaré impose de refaire le brouillon.
+
+L’équipe confirme manuellement l’envoi après l’avoir effectué dans WhatsApp. L’ouverture seule ne vaut jamais preuve d’envoi. L’historique conserve le texte préparé, le numéro, l’acteur et les dates ; il ne prétend pas connaître les éventuelles modifications faites dans WhatsApp ni la réception du message. Les préparations abandonnées expirent ; leur propriétaire peut les annuler ou déclarer tardivement un envoi réellement effectué.
+
+Les emails automatiques de relance de dépôt sont différés pendant une préparation WhatsApp active et pendant les 24 heures suivant un envoi déclaré. Les confirmations de rattachement restent distinctes. Les accès membres et la validation manuelle des 350 EUR ne changent pas.

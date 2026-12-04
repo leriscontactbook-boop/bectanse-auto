@@ -1,0 +1,97 @@
+import uuid
+import pytest
+from test_broker_affiliation import lab,seed,automatic,age_sync
+from broker_contacts import ContactService,phone_number,draft
+from broker_trial import TrialError
+
+
+def svc(lab):return ContactService(lab.conn,'https://example.invalid')
+def payload(s,tid,**changes):
+    ctx=s.context(tid)
+    return dict(dict(id=str(uuid.uuid4()),phone='+33612345678',message=ctx['message'],version=ctx['version'],stage=ctx['stage'],override=False),**changes)
+
+@pytest.mark.parametrize('bad',['0612345678','+3306123','https://evil.invalid','+33612345678?text=x','1234',''])
+def test_invalid_phone(bad):
+    with pytest.raises(TrialError):phone_number(bad)
+
+def test_phone_format():
+    assert phone_number('00 33 6 12 34 56 78')=='33612345678'
+    assert phone_number('+1 (505) 649-7950')=='15056497950'
+
+@pytest.mark.parametrize('state',['invited','referral_pending','referral_correction','deposit_ready','deposit_pending','deposit_correction','active','expired','revoked','rejected'])
+def test_stage_drafts(state):
+    stage,label,msg=draft({'status':state,'nom':'Jean'},None,'https://example.invalid')
+    assert stage==state and label and 'Jean' in msg and '/offre-decouverte' in msg
+    if state in ('deposit_pending','deposit_correction'):assert 'second' in msg or 'refais pas' in msg
+
+def test_observed_deposit_never_asks_another_deposit():
+    stage,_,msg=draft({'status':'deposit_ready','nom':'Jean'},{'details':{'deposit_seen':True}},'https://example.invalid')
+    assert stage=='deposit_detected' and 'Ne fais pas de second dépôt' in msg
+
+def test_prepare_is_not_sent_and_edit_is_preserved(lab):
+    _,tid=seed(lab);s=svc(lab);p=payload(s,tid,message='Bonjour Jean & merci !');r=s.prepare(tid,p,'alice')
+    assert 'Bonjour%20Jean%20%26%20merci%20%21' in r['url']
+    assert s.prepare(tid,p,'alice')==r
+    assert s.context(tid)['summary']['sent_at'] is None
+    assert s.context(tid)['summary']['prepared_at'] is not None
+    s.finish(tid,r['id'],'sent','alice');s.finish(tid,r['id'],'sent','alice')
+    assert s.context(tid)['summary']['sent_at'] is not None
+    c=lab.conn();assert c.run("SELECT count(*) FROM broker_trial_events WHERE event='whatsapp_sent'")==[[1]]
+    assert c.run('SELECT status FROM broker_trials')==[['invited']];c.close()
+
+def test_team_reservation_and_owner(lab):
+    _,tid=seed(lab);s=svc(lab);r=s.prepare(tid,payload(s,tid),'alice')
+    with pytest.raises(TrialError,match='préparation'):s.prepare(tid,payload(s,tid,override=True),'bob')
+    with pytest.raises(TrialError):s.open(tid,r['id'],'bob')
+    with pytest.raises(TrialError):s.finish(tid,r['id'],'sent','bob')
+    s.finish(tid,r['id'],'cancelled','alice')
+    s.prepare(tid,payload(s,tid),'bob')
+
+def test_recent_contact_requires_explicit_override(lab):
+    _,tid=seed(lab);s=svc(lab);r=s.prepare(tid,payload(s,tid),'alice');s.finish(tid,r['id'],'sent','alice')
+    with pytest.raises(TrialError,match='24 h'):s.prepare(tid,payload(s,tid),'alice')
+    s.prepare(tid,payload(s,tid,override=True),'alice')
+
+def test_changed_stage_rejected_before_preparation_and_open(lab):
+    _,tid=seed(lab);s=svc(lab);p=payload(s,tid);r=s.prepare(tid,p,'alice')
+    c=lab.conn();c.run("UPDATE broker_trials SET status='deposit_pending',version=version+1");c.close()
+    with pytest.raises(TrialError,match='étape'):s.open(tid,r['id'],'alice')
+    s.finish(tid,r['id'],'cancelled','alice')
+    with pytest.raises(TrialError,match='étape'):s.prepare(tid,dict(p,id=str(uuid.uuid4())),'alice')
+
+def test_expired_reservation_cannot_open_but_can_be_confirmed_late(lab):
+    _,tid=seed(lab);s=svc(lab);r=s.prepare(tid,payload(s,tid),'alice')
+    c=lab.conn();c.run("UPDATE broker_trial_contacts SET expires_at=NOW()-INTERVAL '1 minute'");c.close()
+    with pytest.raises(TrialError):s.open(tid,r['id'],'alice')
+    s.finish(tid,r['id'],'sent','alice')
+
+def test_auth_csrf_and_summary(lab):
+    _,tid=seed(lab);url='/admin/api/essais-broker/'+tid+'/contact'
+    assert lab.app.test_client().get(url).status_code==403
+    assert lab.client.get(url).status_code==200
+    assert lab.client.post(url+'/prepare',json={}).status_code==403
+    r=lab.client.post('/admin/api/essais-broker/contacts/summary',json={'ids':[tid]},headers={'X-CSRF-Token':'test-csrf'})
+    assert r.status_code==200 and tid in r.json['contacts']
+
+def test_manual_contact_defers_automatic_deposit_reminder(lab):
+    _,tid=seed(lab);a=automatic(lab);a.sync();age_sync(lab,1);a.sync()
+    s=svc(lab);r=s.prepare(tid,payload(s,tid),'alice');s.finish(tid,r['id'],'sent','alice')
+    lab.service.send_email=lambda *args:True
+    a.dispatch()
+    c=lab.conn();assert c.run("SELECT status,retry_at>NOW() FROM broker_affiliation_mail WHERE kind='deposit_1d'")==[['pending',True]];c.close()
+
+def test_two_teammates_cannot_reserve_same_client(lab):
+    from concurrent.futures import ThreadPoolExecutor
+    _,tid=seed(lab);s=svc(lab);a=payload(s,tid);b=payload(s,tid)
+    def run(p,actor):
+        try:s.prepare(tid,p,actor);return True
+        except TrialError:return False
+    with ThreadPoolExecutor(2) as pool:
+        one=pool.submit(run,a,'alice');two=pool.submit(run,b,'bob')
+        assert sorted([one.result(),two.result()])==[False,True]
+
+def test_recent_automatic_email_requires_override(lab):
+    _,tid=seed(lab);a=automatic(lab);a.sync();lab.service.send_email=lambda *args:True;a.dispatch()
+    s=svc(lab)
+    with pytest.raises(TrialError,match='24 h'):s.prepare(tid,payload(s,tid),'alice')
+    assert s.context(tid)['summary']['email_at']

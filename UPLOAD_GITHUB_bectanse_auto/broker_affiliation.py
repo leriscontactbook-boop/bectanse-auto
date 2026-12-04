@@ -48,6 +48,8 @@ DDL = (
 def ensure_schema(c):
     for sql in DDL:
         c.run(sql)
+    from broker_contacts import ensure_schema as ensure_contacts
+    ensure_contacts(c)
 
 
 class ProviderError(Exception):
@@ -291,6 +293,12 @@ class AffiliationService:
                     c.run("UPDATE broker_affiliation_mail SET retry_at=NOW()+INTERVAL '2 minutes' WHERE id=:id",id=job['id']);continue
                 invalid=(not m or not eligibility(m) or t['status']!='deposit_ready' or t['deposit_requested_at'] or not f or f['verdict'] not in ('deposit_waiting','deposit_review','deposit_observed'))
                 if job['kind']!='confirmation':
+                    # Respect manual outreach in progress or confirmed in the last 24h.
+                    hold=c.run("""SELECT max(CASE WHEN status='sent' THEN sent_at+INTERVAL '24 hours' ELSE expires_at END)
+                        FROM broker_trial_contacts WHERE trial_id=:id AND
+                        ((status='sent' AND sent_at>NOW()-INTERVAL '24 hours') OR (status='prepared' AND expires_at>NOW()))""",id=job['trial_id'])[0][0]
+                    if hold:
+                        c.run('UPDATE broker_affiliation_mail SET retry_at=:until WHERE id=:id',until=hold,id=job['id']);continue
                     invalid=invalid or not f or f['details'].get('deposit_seen') or f['verdict']!='deposit_waiting' or f['details'].get('amount_cents')!=0 or f['details'].get('deposit_count')!=0
                     # Suppress the earlier reminder if delayed beyond the final one.
                     if job['kind']=='deposit_1d' and c.run("SELECT 1 FROM broker_affiliation_mail WHERE trial_id=:id AND kind='deposit_3d'",id=job['trial_id']):invalid=True
