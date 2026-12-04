@@ -153,3 +153,39 @@ def test_concurrent_sync_is_blocked_without_side_effects(lab):
         with pytest.raises(Exception,match='déjà en cours'):s.sync()
         assert not s.status()['runs']
     finally:c.run('SELECT pg_advisory_unlock(726301,1)');c.close()
+
+
+def test_bct_name_is_used_before_member_submits_broker_form():
+    trial=dict(first_name='',last_name='',bct_name='Jean Dupont')
+    assert assess(trial,[NORMAL],set())[0]=='deposit_observed'
+    assert assess(dict(TRIAL,bct_name='Other Person'),[NORMAL],set())[0]=='deposit_observed'
+
+
+def test_sync_finds_bct_identity_without_new_broker_form(lab):
+    code=lab.seed('invited',reviewed=False)
+    c=lab.conn();c.run("UPDATE members SET nom='Jean Dupont' WHERE code=:code",code=code);c.close()
+    s=service(lab);s.settings('observe','test');s.sync()
+    c=lab.conn()
+    assert c.run('SELECT f.verdict FROM broker_affiliation_cases f JOIN broker_trials t ON t.id=f.trial_id WHERE t.member_code=:code',code=code)==[['deposit_observed']]
+    assert c.run('SELECT first_name,last_name,status FROM broker_trials WHERE member_code=:code',code=code)==[['','','invited']]
+    c.close()
+
+
+def test_real_fx_contract_uses_broker_label_and_query_key():
+    contract={'rows':'rows','total':'total','trader_id':'trader','name':'customerName','broker':'broker','broker_value':'BullWaves','first_deposit':'firstDeposit','deposit_count':'depositCount'}
+    row={'id':'synthetic','trader':'bullwaves-test','customerName':'Jean Dupont','broker':'BullWaves','firstDeposit':380.07,'depositCount':1}
+    client=FakeClient([{'rows':[row],'total':1}])
+    rows=registrations(client,contract,'BULLWAVES')
+    assert client.calls[0][1]['broker']=='BULLWAVES'
+    assert assess(TRIAL,rows,set())[0]=='deposit_review'
+    assert rows[0]['currency'] is None and rows[0]['deposit_reference'] is None
+
+
+def test_zero_deposit_is_pending_even_without_currency():
+    assert assess(TRIAL,[dict(NORMAL,first_deposit=0,currency=None)],set())[0]=='deposit_waiting'
+
+
+def test_background_worker_is_opt_in(monkeypatch):
+    from broker_affiliation import start_observer
+    monkeypatch.delenv('FX_AFFILIATION_POLLING',raising=False)
+    assert start_observer(None,None) is None

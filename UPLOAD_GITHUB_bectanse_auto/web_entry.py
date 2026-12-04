@@ -1,6 +1,10 @@
-"""Stateless HTTP entrypoint; background jobs run on the separate runtime service."""
+"""HTTP entrypoint; trading and mail jobs stay on the separate runtime service.
+Only the opt-in, read-only FX observer runs alongside HTTP."""
 import os
 os.environ['BECTANSE_SKIP_STARTUP']='1'
 os.environ['MARKET_AGENT_RUN_ON_STARTUP']='false'
 os.environ['BECTANSE_WEB_ONLY']='1'
-from app import app
+from app import app, broker_trial_runtime
+
+from broker_affiliation import start_observer
+fx_observer_stop = start_observer(broker_trial_runtime['affiliation'],app.logger)

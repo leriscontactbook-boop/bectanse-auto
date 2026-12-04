@@ -903,7 +903,7 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
     from broker_discovery import register_discovery
     discovery = register_discovery(app,service,get_conn,get_member,admin_required,
         require_write,csrf_token,actor,enabled,send_verification)
-    return {'service':service,'tick':tick,'discovery':discovery}
+    return {'service':service,'tick':tick,'discovery':discovery,'affiliation':affiliation}
 
 
 def _whatsapp_url():

@@ -145,7 +145,7 @@ def registrations(client, contract, broker):
             trader = field(row, contract['trader_id'])
             name = field(row, contract['name'])
             row_broker = field(row, contract['broker'])
-            if not isinstance(trader, str) or not trader or len(trader) > 120 or not isinstance(name, str) or not name_key(name) or row_broker != broker:
+            if not isinstance(trader, str) or not trader or len(trader) > 120 or not isinstance(name, str) or not name_key(name) or row_broker != contract.get('broker_value',broker):
                 raise ProviderError('contract_changed')
             if trader in seen:
                 raise ProviderError('snapshot_changed')
@@ -165,8 +165,13 @@ def registrations(client, contract, broker):
     raise ProviderError('pagination_limit')
 
 
+def trial_name(trial):
+    first,last=trial.get('first_name') or '',trial.get('last_name') or ''
+    return name_key(first+' '+last) if first.strip() and last.strip() else name_key(trial.get('bct_name') or '')
+
+
 def assess(trial, rows, duplicate_names):
-    name = name_key(' '.join([trial.get('first_name') or '', trial.get('last_name') or '']))
+    name = trial_name(trial)
     if not name:
         return 'identity_missing', '', {}
     matches = [r for r in rows if name_key(r['name']) == name]
@@ -179,6 +184,8 @@ def assess(trial, rows, duplicate_names):
     amount = cents(row.get('first_deposit'))
     currency = row.get('currency')
     evidence = {'amount_cents':amount, 'currency':currency, 'deposit_count':row.get('deposit_count')}
+    if amount == 0:
+        return 'deposit_waiting', row['trader_id'], evidence
     if amount is None or not isinstance(currency, str) or currency != 'EUR':
         return 'deposit_review', row['trader_id'], evidence
     if amount < 35000:
@@ -227,7 +234,7 @@ class AffiliationService:
                 LEFT JOIN broker_affiliation_cases f ON f.trial_id=t.id
                 WHERE t.status NOT IN ('active','expired','revoked','rejected') ORDER BY t.updated_at DESC LIMIT 200''')
             audit=c.run('SELECT actor,event,details,created_at FROM broker_affiliation_audit ORDER BY id DESC LIMIT 20')
-            return dict(mode=mode,key_configured=bool(os.environ.get('FX_AFFILIATION_KEY')),contract_configured=bool(os.environ.get('FX_AFFILIATION_CONTRACT')),
+            return dict(mode=mode,polling_enabled=os.environ.get('FX_AFFILIATION_POLLING')=='1',key_configured=bool(os.environ.get('FX_AFFILIATION_KEY')),contract_configured=bool(os.environ.get('FX_AFFILIATION_CONTRACT')),
                         broker=os.environ.get('FX_AFFILIATION_BROKER',''),runs=runs,cases=cases,audit=audit)
         finally:
             c.close()
@@ -251,11 +258,11 @@ class AffiliationService:
                 # Pause wins even when clicked during the network call.
                 if c.run('SELECT mode FROM broker_affiliation_settings WHERE id=1 FOR UPDATE')[0][0]!='observe':
                     raise ProviderError('paused_during_sync')
-                trials=c.run('SELECT * FROM broker_trials ORDER BY id')
+                trials=c.run('SELECT t.*,m.nom AS bct_name FROM broker_trials t JOIN members m ON m.code=t.member_code ORDER BY t.id')
                 columns=[x['name'] for x in c.columns];trials=[dict(zip(columns,t)) for t in trials]
                 names={}
                 for t in trials:
-                    key=name_key(' '.join([t['first_name'],t['last_name']]))
+                    key=trial_name(t)
                     names[key]=names.get(key,0)+1
                 duplicates={k for k,v in names.items() if v>1}
                 count=0
@@ -312,3 +319,24 @@ def register_affiliation(app, get_conn, admin_required, require_write, csrf_toke
             app.logger.exception('FX observation unavailable')
             return jsonify(ok=False,error='Observation indisponible. Le parcours manuel reste disponible.'),503
     return service
+
+
+def start_observer(service, logger):
+    """Web-only read worker. Global/per-case pause and DB lease remain authoritative."""
+    if os.environ.get('FX_AFFILIATION_POLLING') != '1':
+        return None
+    import threading
+    stop = threading.Event()
+    def run():
+        # Do not delay HTTP startup or run before the first explicit verification.
+        while not stop.wait(120):
+            try:
+                service.sync()
+            except TrialError as exc:
+                if exc.status not in (409,429):
+                    logger.warning('FX observation unavailable: %s',str(exc))
+            except Exception:
+                logger.error('FX observation interrupted; manual processing remains available')
+    thread=threading.Thread(target=run,name='fx-read-only-observer',daemon=True)
+    thread.start()
+    return stop

@@ -2,7 +2,7 @@
 
 Cette version conserve les validations manuelles et ajoute `/admin/essais-broker/affiliation`.
 Par défaut, le mode est `off`. Aucun appel FX, message, accès membre ou ordre de trading n'est déclenché par l'intégration.
-Le mode `observe` autorise une lecture explicite via « Vérifier maintenant ». Il ne modifie pas les dossiers métier.
+Le mode `observe` autorise une lecture explicite via « Vérifier maintenant ». Avec `FX_AFFILIATION_POLLING=1`, le service web effectue aussi une lecture toutes les deux minutes. Il ne modifie pas les dossiers métier. Le worker attend deux minutes au démarrage et reste indépendant du runtime de trading.
 Le fonctionnement entièrement automatique et les relances ne sont pas encore activables dans cette version.
 
 ## Préparation et accès
@@ -18,15 +18,19 @@ Les trois IP doivent être autorisées dans FX. Elles sont partagées ; la clé 
 La clé est uniquement enregistrée dans `FX_AFFILIATION_KEY`, secret du serveur web. Ne jamais la placer dans Git, le HTML, une URL ou un journal.
 `FX_AFFILIATION_BROKER` doit être la clé exacte retournée par `/api/v1/me`.
 
-## Contrat fournisseur à vérifier
+## Contrat fournisseur vérifié le 4 décembre 2026
 
-La documentation de la page FX ne donne pas les noms des propriétés JSON.
-`FX_AFFILIATION_CONTRACT` doit donc être défini après lecture authentifiée de `/me` et `/registrations`, et jamais déduit des noms affichés à l'écran.
-C'est un objet JSON de chemins de propriétés séparées par un point :
+Les appels authentifiés depuis Railway ont validé `/me` et les deux pages de `/registrations`. La clé de filtre est `BULLWAVES`, mais les lignes retournent le libellé `BullWaves` : cette différence est explicitement prise en compte.
 
-- `rows`, `total` : tableau de lignes et total entier dans chaque réponse paginée ;
-- `trader_id`, `name`, `broker` : propriétés obligatoires de chaque ligne ;
-- `first_deposit`, `currency`, `deposit_reference`, `deposit_count` : propriétés facultatives de la ligne, uniquement si leur sémantique est confirmée.
+Configuration utilisée, sans secret :
+
+```json
+{"rows":"rows","total":"total","trader_id":"trader","name":"customerName","broker":"broker","broker_value":"BullWaves","first_deposit":"firstDeposit","deposit_count":"depositCount"}
+```
+
+L'API a retourné 114 inscriptions BullWaves, dont 18 avec un premier dépôt positif. Aucune des 114 lignes ne contenait de devise ni de référence de transaction. La simulation sans écriture sur les dossiers BCT en cours a trouvé 33 inscriptions sans dépôt, 1 inscription avec dépôt à contrôler, 16 cas ambigus et 142 noms non retrouvés. Ces chiffres sont une photographie du contrôle, pas des totaux permanents.
+
+Le nom du dossier broker est prioritaire. S'il n'est pas encore renseigné, le nom BCT est utilisé, sans modifier les données du client ni exiger une nouvelle saisie.
 
 Les champs d'argent doivent exprimer un montant en unité monétaire, pas en centimes. Une devise absente ou USD entraîne une vérification manuelle ; aucune conversion implicite.
 Une référence de transaction absente entraîne également une vérification manuelle. Ni commission, ni qualification commerciale, ni dépôt net ne sont utilisés comme preuve d'un dépôt unique de 350 EUR.
