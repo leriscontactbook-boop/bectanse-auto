@@ -22,12 +22,12 @@ try:
         page.get_by_role('heading',name='Client TEST-FX-OBSERVATION',exact=True).wait_for()
         assert page.locator('#mode').input_value()=='off'
         assert page.locator('#sync').is_disabled()
-        page.locator('#mode').select_option('observe');page.locator('#save').click()
+        page.locator('#mode').select_option('observe');page.locator('#automation').check();page.locator('#save').click()
         page.get_by_text('Réglage enregistré.',exact=True).wait_for()
-        page.reload();page.wait_for_function("document.querySelector('#mode').value==='observe'")
+        page.reload();page.wait_for_function("document.querySelector('#mode').value==='observe' && document.querySelector('#automation').checked")
         page.get_by_role('button',name='Garder en manuel',exact=True).click()
-        page.get_by_role('button',name='Reprendre l’observation',exact=True).wait_for()
-        page.reload();page.get_by_role('button',name='Reprendre l’observation',exact=True).wait_for()
+        page.get_by_role('button',name='Reprendre l’assistance',exact=True).wait_for()
+        page.reload();page.get_by_role('button',name='Reprendre l’assistance',exact=True).wait_for()
         for width in [1440,390,320]:
             page.set_viewport_size({'width':width,'height':950})
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')

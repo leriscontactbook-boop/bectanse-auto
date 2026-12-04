@@ -899,7 +899,7 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
             service.dispatch()
 
     from broker_affiliation import register_affiliation
-    affiliation=register_affiliation(app,get_conn,admin_required,require_write,csrf_token,actor)
+    affiliation=register_affiliation(app,get_conn,admin_required,require_write,csrf_token,actor,service)
     from broker_discovery import register_discovery
     discovery = register_discovery(app,service,get_conn,get_member,admin_required,
         require_write,csrf_token,actor,enabled,send_verification)

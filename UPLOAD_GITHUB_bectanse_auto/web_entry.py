@@ -1,5 +1,5 @@
 """HTTP entrypoint; trading and mail jobs stay on the separate runtime service.
-Only the opt-in, read-only FX observer runs alongside HTTP."""
+The opt-in FX assistant runs alongside HTTP with independent email delivery."""
 import os
 os.environ['BECTANSE_SKIP_STARTUP']='1'
 os.environ['MARKET_AGENT_RUN_ON_STARTUP']='false'

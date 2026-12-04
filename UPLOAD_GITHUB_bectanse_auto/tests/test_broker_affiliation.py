@@ -189,3 +189,138 @@ def test_background_worker_is_opt_in(monkeypatch):
     from broker_affiliation import start_observer
     monkeypatch.delenv('FX_AFFILIATION_POLLING',raising=False)
     assert start_observer(None,None) is None
+
+
+def automatic(lab, row=None):
+    s=AffiliationService(lab.conn,lambda:FakeClient([{'items':[row or dict(ROW,first=0,count=0)],'total':1}]),lab.service)
+    s.settings('observe','test');s.automation(True,'test')
+    return s
+
+
+def age_sync(lab,days=0):
+    c=lab.conn();c.run("UPDATE broker_affiliation_runs SET started_at=NOW()-INTERVAL '3 minutes'")
+    if days:
+        c.run("UPDATE broker_affiliation_settings SET automation_started_at=NOW()-(:d*INTERVAL '1 day')",d=days)
+        c.run("UPDATE broker_trials SET referral_reviewed_at=NOW()-(:d*INTERVAL '1 day')",d=days)
+    c.close()
+
+
+def test_automatic_referral_idempotent_no_access_or_legacy_messages(lab):
+    code,tid=seed(lab);s=automatic(lab);s.sync();age_sync(lab);s.sync()
+    c=lab.conn()
+    assert c.run('SELECT status,referral_reviewed_by FROM broker_trials')==[['deposit_ready','system:fx-affiliation']]
+    assert c.run('SELECT access_level,actif,copy_actif FROM members')==[['explorer',False,False]]
+    assert c.run('SELECT event FROM broker_trial_events')==[['referral_confirmed_api']]
+    assert c.run('SELECT kind FROM broker_affiliation_mail')==[['confirmation']]
+    assert c.run('SELECT count(*) FROM broker_trial_outbox')==[[0]]
+    c.close()
+
+
+@pytest.mark.parametrize('status',['referral_correction','deposit_correction','rejected','revoked','expired'])
+def test_automatic_preserves_manual_corrections(lab,status):
+    code,tid=seed(lab);c=lab.conn();c.run('UPDATE broker_trials SET status=:s',s=status);c.close()
+    s=automatic(lab);s.sync();c=lab.conn()
+    assert c.run('SELECT status FROM broker_trials')==[[status]]
+    assert c.run('SELECT count(*) FROM broker_affiliation_mail')==[[0]];c.close()
+
+
+def test_automatic_pause_and_ambiguity(lab):
+    _,tid=seed(lab);s=automatic(lab);s.pause(tid,True,'test');s.sync()
+    c=lab.conn();assert c.run('SELECT status FROM broker_trials')==[['invited']];c.close()
+    s.pause(tid,False,'test');seed(lab);age_sync(lab);s.sync()
+    c=lab.conn();assert c.run('SELECT DISTINCT status FROM broker_trials')==[['invited']];c.close()
+
+
+def test_automatic_ineligible_never_moves(lab):
+    code,tid=seed(lab);c=lab.conn();c.run('UPDATE members SET admin_suspended=TRUE');c.close()
+    automatic(lab).sync();c=lab.conn();assert c.run('SELECT status FROM broker_trials')==[['invited']];c.close()
+
+
+def test_reminders_limited_and_stop_on_deposit(lab):
+    _,tid=seed(lab);s=automatic(lab);s.sync();age_sync(lab,1);s.sync()
+    age_sync(lab,3);s.sync();age_sync(lab,10);s.sync()
+    c=lab.conn();assert c.run('SELECT kind FROM broker_affiliation_mail ORDER BY id')==[['confirmation'],['deposit_1d'],['deposit_3d']];c.close()
+    sent=[];lab.service.send_email=lambda *args:sent.append(args) or True
+    s.client_factory=lambda:FakeClient([{'items':[ROW],'total':1}]);age_sync(lab);s.sync();s.dispatch()
+    assert len(sent)==1 # neutral confirmation only, no deposit request
+    c=lab.conn();assert c.run("SELECT count(*) FROM broker_affiliation_mail WHERE status='skipped'")==[[2]];c.close()
+
+
+@pytest.mark.parametrize('change',["UPDATE broker_trials SET status='deposit_pending',deposit_requested_at=NOW()","UPDATE broker_trials SET status='deposit_correction'","UPDATE members SET admin_suspended=TRUE"])
+def test_pending_mail_rechecks_manual_changes(lab,change):
+    seed(lab);s=automatic(lab);s.sync();c=lab.conn();c.run(change);c.close()
+    lab.service.send_email=lambda *args:pytest.fail('Must not send')
+    assert s.dispatch()==0
+
+
+def test_pause_blocks_email_and_resume_rechecks(lab):
+    _,tid=seed(lab);s=automatic(lab);s.sync();s.pause(tid,True,'test')
+    lab.service.send_email=lambda *args:pytest.fail('Must not send')
+    assert s.dispatch()==0
+    s.pause(tid,False,'test');s.automation(False,'test');assert s.dispatch()==0
+
+
+def test_delivery_crash_intent_prevents_duplicate(lab):
+    seed(lab);s=automatic(lab);s.sync();c=lab.conn()
+    c.run("INSERT INTO broker_affiliation_delivery(mail_id,status) SELECT id,'started' FROM broker_affiliation_mail");c.close()
+    lab.service.send_email=lambda *args:pytest.fail('Must not resend uncertain email')
+    assert s.dispatch()==0;c=lab.conn();assert c.run('SELECT status,last_error FROM broker_affiliation_mail')==[['failed','delivery_uncertain']];c.close()
+
+
+def test_successful_mail_only_once_and_audited(lab):
+    seed(lab);s=automatic(lab);s.sync();sent=[];lab.service.send_email=lambda *args:sent.append(args) or True
+    assert s.dispatch()==1;assert s.dispatch()==0;assert len(sent)==1
+    assert '350 €' in sent[0][3] and 'wa.me/15056497950' in sent[0][3]
+    c=lab.conn();assert c.run("SELECT count(*) FROM broker_affiliation_audit WHERE event='mail_sent'")==[[1]];c.close()
+
+
+def test_api_automation_requires_auth_csrf_boolean(lab):
+    url='/admin/api/essais-broker/affiliation/automation'
+    assert lab.client.post(url,json={'enabled':True}).status_code==403
+    h={'X-CSRF-Token':'test-csrf'}
+    assert lab.client.post(url,json={'enabled':'true'},headers=h).status_code==400
+    assert lab.client.post(url,json={'enabled':True},headers=h).status_code==200
+
+
+def test_manual_350_validation_still_works_after_api_referral(lab):
+    code,_=seed(lab);automatic(lab).sync()
+    r=lab.post(code);assert r.status_code==200,r.json
+    assert r.json['state']['status']=='active'
+
+
+def test_bct_name_can_confirm_before_broker_form(lab):
+    code,tid=seed(lab);c=lab.conn()
+    c.run("UPDATE broker_trials SET first_name='',last_name=''")
+    c.run("UPDATE members SET nom='Jean Dupont'");c.close()
+    automatic(lab).sync();c=lab.conn();assert c.run('SELECT status FROM broker_trials')==[['deposit_ready']];c.close()
+
+
+def test_automation_disabled_during_read_wins(lab):
+    seed(lab);s=automatic(lab)
+    class Pausing:
+        def get(self,*a,**kw):s.automation(False,'test');return {'items':[ROW],'total':1}
+    s.client_factory=Pausing;s.sync()
+    c=lab.conn();assert c.run('SELECT status FROM broker_trials')==[['invited']];assert c.run('SELECT count(*) FROM broker_affiliation_mail')==[[0]];c.close()
+
+
+def test_failed_provider_response_never_retries_uncertain_delivery(lab):
+    seed(lab);s=automatic(lab);s.sync();sent=[]
+    lab.service.send_email=lambda *args:sent.append(args) or {'ok':False}
+    assert s.dispatch()==0;assert s.dispatch()==0;assert len(sent)==1
+
+
+def test_strict_mail_transport_has_no_fallback(monkeypatch):
+    import urllib.request
+    from broker_affiliation import send_fx_email
+    monkeypatch.setenv('BREVO_KEY','test-only')
+    calls=[]
+    def timeout(*a,**kw):calls.append(1);raise TimeoutError()
+    monkeypatch.setattr(urllib.request,'urlopen',timeout)
+    assert send_fx_email('test@example.invalid','Test','Subject','Body','test')=={'ok':False}
+    assert len(calls)==1
+
+
+def test_previous_deposit_never_restarts_reminders(lab):
+    seed(lab);s=automatic(lab,ROW);s.sync();age_sync(lab,3)
+    s.client_factory=lambda:FakeClient([{'items':[dict(ROW,first=0,count=0)],'total':1}]);s.sync()
+    c=lab.conn();assert c.run('SELECT kind FROM broker_affiliation_mail')==[['confirmation']];c.close()

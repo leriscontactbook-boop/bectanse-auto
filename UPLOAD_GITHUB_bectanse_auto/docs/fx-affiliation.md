@@ -1,9 +1,14 @@
-# FX affiliation — première phase, observation
+# FX affiliation — rattachement et relances assistés
 
-Cette version conserve les validations manuelles et ajoute `/admin/essais-broker/affiliation`.
-Par défaut, le mode est `off`. Aucun appel FX, message, accès membre ou ordre de trading n'est déclenché par l'intégration.
-Le mode `observe` autorise une lecture explicite via « Vérifier maintenant ». Avec `FX_AFFILIATION_POLLING=1`, le service web effectue aussi une lecture toutes les deux minutes. Il ne modifie pas les dossiers métier. Le worker attend deux minutes au démarrage et reste indépendant du runtime de trading.
-Le fonctionnement entièrement automatique et les relances ne sont pas encore activables dans cette version.
+L’API FX reste en lecture seule. La page `/admin/essais-broker/affiliation` permet d’activer séparément l’automatisation métier, désactivée par défaut à la migration.
+
+Avec le mode API actif et l’option automatique cochée, une correspondance exacte et unique fait passer un dossier éligible `invited` ou `referral_pending` à `deposit_ready`, avec acteur `system:fx-affiliation`, référence FX et historique. Les corrections humaines, dossiers suspendus, abonnements et accès existants sont exclus. Le broker reste responsable du KYC.
+
+Une confirmation par email est préparée une seule fois. Deux relances maximum sont prévues à 24 h et 72 h, uniquement si premier dépôt et nombre de dépôts valent explicitement zéro, sans déclaration du membre. Toute somme positive, devise inconnue, ambiguïté, correction ou déclaration arrête les relances. Le délai des dossiers préexistants commence à l’activation de l’automatisation, sans rattrapage massif. Le seuil de 350 EUR, la transaction et l’ouverture des 15 jours restent manuels.
+
+Les emails utilisent Brevo avec une file indépendante du runtime historique. Le résultat est contrôlé juste avant l’envoi : pause, éligibilité, état et observation de moins de cinq minutes. Un marqueur durable prévient la répétition d’un envoi dont le résultat est incertain après crash. Les échecs incertains restent à vérifier, sans bascule vers un second transport. Le prestataire confirme la prise en charge, pas la réception dans la boîte du client.
+
+Le bouton « Garder en manuel » suspend les décisions et emails du dossier. Décocher l’automatisation conserve l’observation ; le mode manuel arrête aussi l’API. Les validations manuelles restent dans la fiche d’essai. Aucun ordre de trading ni droit d’accès n’est modifié par FX.
 
 ## Préparation et accès
 
@@ -43,7 +48,7 @@ Les fixtures des tests sont synthétiques : elles ne prétendent pas reproduire 
 - Verrou PostgreSQL partagé entre instances, intervalle minimum de deux minutes ; pas de boucle de relance sur 401/403/429.
 - Correspondance exacte du nom après normalisation casse/espaces/Unicode NFC ; pas de rapprochement approximatif. Homonymes : contrôle manuel. Le Trader ID FX est conservé séparément de la référence manuelle, qui peut désigner le compte MT5.
 - Les pauses et les erreurs sont visibles. Le dernier résultat réussi reste daté ; un échec ne vaut pas absence d'inscription.
-- Tables additives séparées. Aucune suppression, aucune modification du moteur de copy trading, aucun message externe.
+- Tables additives séparées. Aucune suppression ni modification du moteur de copy trading. Les emails sont uniquement envoyés lorsque l’automatisation est activée.
 - Les dossiers conservés en manuel et les validations existantes fonctionnent indépendamment de FX.
 
 ## Validation
@@ -54,14 +59,12 @@ Les scripts `tests/check_broker_affiliation_browser.py` et `tests/check_broker_t
 
 La suite de pré-déploiement conserve ses tests existants. Elle applique désormais les migrations des essais dans son schéma isolé avant de tester le code de la version candidate.
 
-## Activation ultérieure
+## Limites
 
-Après autorisation de l'accès FX : vérifier `/me`, confirmer le format réel, comparer des dossiers connus en observation, puis ajouter les transitions automatiques sous contrôle de versions/verrous et avec les mêmes protections d'éligibilité. Le contrôle KYC reste à la charge du broker et ne doit pas être inventé à partir de la qualification de commission.
-La validation d'un dépôt ne pourra être automatisée que si l'API apporte une preuve exploitable en EUR ; sinon conserver le bouton manuel pour cette étape.
-Les messages WhatsApp nécessitent une connexion officielle d'envoi ; un lien `wa.me` n'est pas une API.
+La validation des 350 EUR reste manuelle. Les messages WhatsApp nécessitent une connexion officielle d’envoi ; le lien de contact est `https://wa.me/15056497950`. Aucune automatisation WhatsApp n’est incluse.
 
 ## Retour arrière
 
 Remettre le mode sur `off` pour arrêter les observations. Les tables ajoutées peuvent rester en place sans effet sur l'ancienne version.
-Le dernier déploiement web réussi avant ce travail est `5b9d257c-42db-4442-bbf0-ed232cac157b` (commit `b8e4e32924`).
+Le déploiement d’observation précédent est `891bfc55-1dfe-462c-a764-2270fccbc186` (commit `2d09e54`).
 Ne pas redéployer le service runtime ou modifier le serveur MT5 pour cette phase.

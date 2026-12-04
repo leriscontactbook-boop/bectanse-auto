@@ -1,8 +1,9 @@
-"""Read-only FX observation. Never grants access, sends mail, or touches trading.
+"""FX observation and optional referral/email assistance. Never grants access or touches trading.
 
 The provider's response contract must be mapped from an authenticated response.
 No guessed field names, currency conversion, or commission-based deposit inference.
 """
+import html
 import json
 import os
 import time
@@ -11,7 +12,8 @@ from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import HTTPError, URLError
-from broker_trial import transaction, row_dict, TrialError
+from broker_trial import transaction, row_dict, TrialError, eligibility, utc
+from datetime import datetime, timezone, timedelta
 
 DDL = (
 """CREATE TABLE IF NOT EXISTS broker_affiliation_settings (
@@ -31,6 +33,15 @@ DDL = (
 """CREATE TABLE IF NOT EXISTS broker_affiliation_audit (
  id BIGSERIAL PRIMARY KEY,actor TEXT NOT NULL,event TEXT NOT NULL,details JSONB NOT NULL DEFAULT '{}',
  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""",
+"""ALTER TABLE broker_affiliation_settings ADD COLUMN IF NOT EXISTS automation BOOLEAN NOT NULL DEFAULT FALSE""",
+"""ALTER TABLE broker_affiliation_settings ADD COLUMN IF NOT EXISTS automation_started_at TIMESTAMPTZ""",
+"""CREATE TABLE IF NOT EXISTS broker_affiliation_delivery (mail_id BIGINT PRIMARY KEY,status TEXT NOT NULL,updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""",
+"""CREATE TABLE IF NOT EXISTS broker_affiliation_mail (
+ id BIGSERIAL PRIMARY KEY,trial_id TEXT NOT NULL REFERENCES broker_trials(id),kind TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'pending',attempts INTEGER NOT NULL DEFAULT 0,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),retry_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ sent_at TIMESTAMPTZ,last_error TEXT NOT NULL DEFAULT '',UNIQUE(trial_id,kind))""",
+
 )
 
 
@@ -199,19 +210,137 @@ def assess(trial, rows, duplicate_names):
 
 
 class AffiliationService:
-    def __init__(self, get_conn, client_factory=FXClient):
+    def __init__(self, get_conn, client_factory=FXClient, trial_service=None, mail_sender=None):
         self.get_conn, self.client_factory = get_conn, client_factory
+        self.trial_service = trial_service
+        self.mail_sender = mail_sender
 
     def audit(self, c, actor, event, details):
         c.run('INSERT INTO broker_affiliation_audit(actor,event,details) VALUES(:a,:e,CAST(:d AS JSONB))',
               a=actor,e=event,d=json.dumps(details))
 
-    def settings(self, mode, actor):
+    def settings(self, mode, actor, automation=None):
         if mode not in ('off','observe'):
-            raise TrialError('Seuls les modes manuel et observation sont disponibles avant validation de l’API.',400)
+            raise TrialError('Mode invalide',400)
+        if automation is not None and type(automation) is not bool:raise TrialError('Réglage invalide',400)
         with transaction(self.get_conn) as c:
             c.run('UPDATE broker_affiliation_settings SET mode=:m,updated_at=NOW(),updated_by=:a WHERE id=1',m=mode,a=actor)
+            if automation is not None:
+                c.run('''UPDATE broker_affiliation_settings SET automation=:on,
+                    automation_started_at=CASE WHEN :on AND NOT automation THEN NOW() ELSE automation_started_at END WHERE id=1''',on=automation)
+                self.audit(c,actor,'automation_enabled' if automation else 'automation_disabled',{})
             self.audit(c,actor,'mode_changed',{'mode':mode})
+
+    def automation(self, enabled, actor):
+        if type(enabled) is not bool:
+            raise TrialError('Réglage invalide',400)
+        with transaction(self.get_conn) as c:
+            c.run("""UPDATE broker_affiliation_settings SET automation=:on,
+                automation_started_at=CASE WHEN :on AND NOT automation THEN NOW() ELSE automation_started_at END,
+                updated_at=NOW(),updated_by=:actor WHERE id=1""",on=enabled,actor=actor)
+            self.audit(c,actor,'automation_enabled' if enabled else 'automation_disabled',{})
+
+    def queue_mail(self,c,trial_id,kind):
+        c.run("INSERT INTO broker_affiliation_mail(trial_id,kind) VALUES(:id,:k) ON CONFLICT DO NOTHING",id=trial_id,k=kind)
+
+    def assist(self,c,trial_id,settings):
+        # Same member -> trial lock order as manual reviews. Re-read after the API call.
+        code=c.run('SELECT member_code FROM broker_trials WHERE id=:id',id=trial_id)[0][0]
+        m=self.trial_service._member(c,code)
+        t=self.trial_service._trial(c,code)
+        f=row_dict(c,'SELECT * FROM broker_affiliation_cases WHERE trial_id=:id FOR UPDATE',id=trial_id)
+        if not m or not t or not f or f['paused'] or not eligibility(m):return
+        if f['verdict'] not in ('deposit_waiting','deposit_review','deposit_observed') or not f['trader_id']:return
+        if t['status'] in ('invited','referral_pending'):
+            previous=t['status']
+            c.run("""UPDATE broker_trials SET status='deposit_ready',referral_reviewed_at=NOW(),
+                referral_reviewed_by='system:fx-affiliation',version=version+1,updated_at=NOW()
+                WHERE id=:id""",id=trial_id)
+            c.run("UPDATE members SET broker_trial_status='deposit_ready' WHERE code=:code AND broker_trial_id=:id",code=code,id=trial_id)
+            evidence={'from':previous,'to':'deposit_ready','trader_id':f['trader_id'],'run_id':f['run_id'],'method':'exact_unique_name'}
+            self.trial_service._audit(c,t,'system:fx-affiliation','referral_confirmed_api',evidence)
+            self.audit(c,'system:fx-affiliation','referral_confirmed',dict(evidence,trial_id=trial_id))
+            self.queue_mail(c,trial_id,'confirmation')
+            return
+        # Any human correction, declaration or final state takes precedence.
+        if t['status']!='deposit_ready' or t['deposit_requested_at'] or not t['referral_reviewed_at']:return
+        if f['details'].get('deposit_seen') or f['details'].get('amount_cents')!=0 or f['details'].get('deposit_count')!=0:return
+        start=max(utc(t['referral_reviewed_at']),utc(settings['automation_started_at']))
+        age=datetime.now(timezone.utc)-start
+        # No catch-up burst: after day 3, only the last reminder is useful.
+        if age>=timedelta(days=3):self.queue_mail(c,trial_id,'deposit_3d')
+        elif age>=timedelta(days=1):self.queue_mail(c,trial_id,'deposit_1d')
+
+    def dispatch(self,limit=20):
+        if not self.trial_service:return 0
+        sent=0
+        for _ in range(limit):
+            # Hold the global/case and business locks through delivery so a pause or
+            # manual decision committed before sending always wins. No trading lock.
+            with transaction(self.get_conn) as c:
+                settings=row_dict(c,'SELECT * FROM broker_affiliation_settings WHERE id=1 FOR UPDATE')
+                if settings['mode']!='observe' or not settings['automation']:break
+                job=row_dict(c,"""SELECT * FROM broker_affiliation_mail WHERE status='pending'
+                    AND retry_at<=NOW() AND attempts<5 ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1""")
+                if not job:break
+                code=c.run('SELECT member_code FROM broker_trials WHERE id=:id',id=job['trial_id'])[0][0]
+                m=self.trial_service._member(c,code);t=self.trial_service._trial(c,code)
+                f=row_dict(c,'SELECT * FROM broker_affiliation_cases WHERE trial_id=:id FOR UPDATE',id=job['trial_id'])
+                # Pause retains pending messages for safe re-evaluation on resume.
+                if f and f['paused']:
+                    c.run("UPDATE broker_affiliation_mail SET retry_at=NOW()+INTERVAL '2 minutes' WHERE id=:id",id=job['id']);continue
+                invalid=(not m or not eligibility(m) or t['status']!='deposit_ready' or t['deposit_requested_at'] or not f or f['verdict'] not in ('deposit_waiting','deposit_review','deposit_observed'))
+                if job['kind']!='confirmation':
+                    invalid=invalid or not f or f['details'].get('deposit_seen') or f['verdict']!='deposit_waiting' or f['details'].get('amount_cents')!=0 or f['details'].get('deposit_count')!=0
+                    # Suppress the earlier reminder if delayed beyond the final one.
+                    if job['kind']=='deposit_1d' and c.run("SELECT 1 FROM broker_affiliation_mail WHERE trial_id=:id AND kind='deposit_3d'",id=job['trial_id']):invalid=True
+                if invalid:
+                    c.run("UPDATE broker_affiliation_mail SET status='skipped',last_error='state_changed' WHERE id=:id",id=job['id']);continue
+                if not f or not f['checked_at'] or datetime.now(timezone.utc)-utc(f['checked_at'])>timedelta(minutes=5):break
+                subject,body=self.mail_content(job['kind'])
+                # Durable delivery intent on a separate connection survives a process crash.
+                # Never resend when the provider outcome is unknown (no idempotency API).
+                delivery=self.get_conn()
+                try:
+                    old=delivery.run('SELECT status FROM broker_affiliation_delivery WHERE mail_id=:id',id=job['id'])
+                    if old and old[0][0] in ('started','sent'):
+                        c.run("UPDATE broker_affiliation_mail SET status=:s,last_error=:e WHERE id=:id",
+                              s='sent' if old[0][0]=='sent' else 'failed',e='' if old[0][0]=='sent' else 'delivery_uncertain',id=job['id'])
+                        continue
+                    delivery.run("""INSERT INTO broker_affiliation_delivery(mail_id,status) VALUES(:id,'started')
+                        ON CONFLICT(mail_id) DO UPDATE SET status='started',updated_at=NOW()""",id=job['id'])
+                finally:delivery.close()
+                try:
+                    result=(self.mail_sender or self.trial_service.send_email)(m['email'],m['nom'],subject,body,'broker-fx-'+job['kind'])
+                    ok=result is True or isinstance(result,dict) and result.get('ok') is True
+                    delay=int(result.get('retry_after',0)) if isinstance(result,dict) else 0
+                    error='' if ok else 'provider_rate_limited' if delay else 'delivery_uncertain'
+                except Exception:
+                    ok=False;delay=0;error='delivery_uncertain'
+                delivery=self.get_conn()
+                try:
+                    delivery.run('UPDATE broker_affiliation_delivery SET status=:s,updated_at=NOW() WHERE mail_id=:id',
+                        s='sent' if ok else 'started' if error=='delivery_uncertain' else 'retry',id=job['id'])
+                finally:delivery.close()
+                status='sent' if ok else 'failed' if error=='delivery_uncertain' or job['attempts']>=4 else 'pending'
+                c.run("""UPDATE broker_affiliation_mail SET status=:s,attempts=attempts+1,last_error=:e,
+                    sent_at=CASE WHEN :ok THEN NOW() ELSE sent_at END,retry_at=NOW()+(:delay*INTERVAL '1 second') WHERE id=:id""",
+                    s=status,e=error,ok=ok,delay=max(delay,120),id=job['id'])
+                self.audit(c,'system:fx-affiliation','mail_'+status,{'trial_id':job['trial_id'],'kind':job['kind'],'error':error})
+                sent+=int(ok)
+            if ok:time.sleep(1.05)
+        return sent
+
+    def mail_content(self,kind):
+        if kind=='confirmation':
+            subject='Ton rattachement au broker est confirmé'
+            message='Ton inscription a été retrouvée dans notre liste d’affiliation. Ton rattachement BCT est confirmé. Si tu n’as pas encore effectué ton dépôt, tu peux maintenant poursuivre avec un dépôt unique d’au moins 350 €. Si tu as déjà déposé, ne refais pas de dépôt : demande sa vérification dans ton espace. L’équipe contrôle le dépôt avant d’activer ton accès.'
+        else:
+            subject='Ton parcours BCT : le dépôt reste en attente'
+            message='Ton rattachement est confirmé. Aucun dépôt n’a encore été détecté dans le dashboard du broker. Si tu souhaites poursuivre ton essai, le minimum requis est un dépôt unique de 350 €. Si tu viens de le faire, ne dépose pas une seconde fois : indique-le dans ton espace pour que l’équipe vérifie. Tu peux aussi contacter l’équipe ou choisir de ne pas poursuivre.'
+        contact='https://wa.me/15056497950'
+        body='<html lang="fr"><body style="font-family:Arial,sans-serif;line-height:1.7;max-width:620px;margin:24px auto;padding:20px"><p>Bectanse Académie</p><h1>'+html.escape(subject)+'</h1><p>'+html.escape(message)+'</p><p><a href="'+html.escape(self.trial_service.origin+'/offre-decouverte',quote=True)+'">Reprendre mon parcours BCT</a></p><p><a href="'+html.escape(contact,quote=True)+'">Contacter l’équipe sur WhatsApp</a></p><p>Le trading comporte un risque de perte du capital. Aucun accès payant ni prélèvement automatique n’est déclenché par cet email.</p></body></html>'
+        return subject,body
 
     def pause(self, trial_id, paused, actor):
         if type(paused) is not bool:
@@ -226,7 +355,8 @@ class AffiliationService:
     def status(self):
         c=self.get_conn()
         try:
-            mode=c.run('SELECT mode FROM broker_affiliation_settings WHERE id=1')[0][0]
+            settings=row_dict(c,'SELECT * FROM broker_affiliation_settings WHERE id=1')
+            mode=settings['mode']
             runs=c.run('SELECT id,status,started_at,finished_at,error,registrations,observations FROM broker_affiliation_runs ORDER BY id DESC LIMIT 10')
             cases=c.run('''SELECT t.id,t.member_code,m.nom,t.status,COALESCE(f.paused,FALSE),
                 COALESCE(f.verdict,'not_checked'),COALESCE(f.trader_id,''),f.checked_at,COALESCE(f.details,'{}'::jsonb)
@@ -234,7 +364,8 @@ class AffiliationService:
                 LEFT JOIN broker_affiliation_cases f ON f.trial_id=t.id
                 WHERE t.status NOT IN ('active','expired','revoked','rejected') ORDER BY t.updated_at DESC LIMIT 200''')
             audit=c.run('SELECT actor,event,details,created_at FROM broker_affiliation_audit ORDER BY id DESC LIMIT 20')
-            return dict(mode=mode,polling_enabled=os.environ.get('FX_AFFILIATION_POLLING')=='1',key_configured=bool(os.environ.get('FX_AFFILIATION_KEY')),contract_configured=bool(os.environ.get('FX_AFFILIATION_CONTRACT')),
+            mails=c.run('SELECT kind,status,count(*) FROM broker_affiliation_mail GROUP BY kind,status ORDER BY kind,status')
+            return dict(mode=mode,automation=settings['automation'],mails=mails,polling_enabled=os.environ.get('FX_AFFILIATION_POLLING')=='1',key_configured=bool(os.environ.get('FX_AFFILIATION_KEY')),contract_configured=bool(os.environ.get('FX_AFFILIATION_CONTRACT')),
                         broker=os.environ.get('FX_AFFILIATION_BROKER',''),runs=runs,cases=cases,audit=audit)
         finally:
             c.close()
@@ -256,7 +387,8 @@ class AffiliationService:
             rows=registrations(self.client_factory(),contract,os.environ.get('FX_AFFILIATION_BROKER',''))
             with transaction(self.get_conn) as c:
                 # Pause wins even when clicked during the network call.
-                if c.run('SELECT mode FROM broker_affiliation_settings WHERE id=1 FOR UPDATE')[0][0]!='observe':
+                settings=row_dict(c,'SELECT * FROM broker_affiliation_settings WHERE id=1 FOR UPDATE')
+                if settings['mode']!='observe':
                     raise ProviderError('paused_during_sync')
                 trials=c.run('SELECT t.*,m.nom AS bct_name FROM broker_trials t JOIN members m ON m.code=t.member_code ORDER BY t.id')
                 columns=[x['name'] for x in c.columns];trials=[dict(zip(columns,t)) for t in trials]
@@ -269,14 +401,23 @@ class AffiliationService:
                 for t in trials:
                     if t['status'] in ('active','expired','revoked','rejected'):
                         continue
+                    if settings['automation'] and self.trial_service:
+                        live_member=self.trial_service._member(c,t['member_code'])
+                        live_trial=self.trial_service._trial(c,t['member_code'])
+                        if not live_trial or not live_member or trial_name(dict(live_trial,bct_name=live_member['nom']))!=trial_name(t):continue
                     f=row_dict(c,'SELECT * FROM broker_affiliation_cases WHERE trial_id=:id FOR UPDATE',id=t['id'])
                     if f and f['paused']:
                         continue
                     verdict,trader,details=assess(t,rows,duplicates)
+                    details['deposit_seen']=bool((f and f['details'].get('deposit_seen')) or
+                        (details.get('amount_cents') or 0)>0 or (details.get('deposit_count') or 0)>0)
+                    if f and f['trader_id'] and trader and f['trader_id']!=trader:
+                        verdict='account_review'
                     c.run('''INSERT INTO broker_affiliation_cases(trial_id,run_id,verdict,trader_id,details,checked_at)
                         VALUES(:id,:run,:v,:trader,CAST(:d AS JSONB),NOW()) ON CONFLICT(trial_id) DO UPDATE
                         SET run_id=:run,verdict=:v,trader_id=:trader,details=CAST(:d AS JSONB),checked_at=NOW() WHERE NOT broker_affiliation_cases.paused''',
                         id=t['id'],run=run_id,v=verdict,trader=trader,d=json.dumps(details))
+                    if settings['automation'] and self.trial_service:self.assist(c,t['id'],settings)
                     count+=1
                 c.run("UPDATE broker_affiliation_runs SET status='success',finished_at=NOW(),registrations=:r,observations=:n WHERE id=:id",r=len(rows),n=count,id=run_id)
                 self.audit(c,actor,'observation_completed',{'run_id':run_id,'observations':count})
@@ -293,9 +434,32 @@ class AffiliationService:
             lock.run('SELECT pg_advisory_unlock(726301,1)');lock.close()
 
 
-def register_affiliation(app, get_conn, admin_required, require_write, csrf_token, actor):
+def send_fx_email(email,name,subject,body,tag):
+    """Strict transport: never fall back to another provider after an uncertain send."""
+    from urllib.request import urlopen
+    key=os.environ.get('BREVO_KEY','')
+    if not key:return {'ok':False}
+    payload={'sender':{'email':'lerisluketo@bectanse-academie.com','name':'Bectanse Académie'},
+             'to':[{'email':email,'name':name}],'subject':subject,'htmlContent':body,'tags':['bectanse-membre',tag]}
+    req=Request('https://api.brevo.com/v3/smtp/email',data=json.dumps(payload).encode(),
+                headers={'api-key':key,'Content-Type':'application/json'})
+    try:
+        with urlopen(req,timeout=10) as response:
+            data=json.loads(response.read(100000))
+        return {'ok':bool(data.get('messageId'))}
+    except HTTPError as exc:
+        if exc.code==429:
+            try:delay=max(120,min(86400,int(exc.headers.get('Retry-After','120'))))
+            except (TypeError,ValueError):delay=120
+            return {'ok':False,'retry_after':delay}
+        return {'ok':False}
+    except Exception:
+        return {'ok':False}
+
+
+def register_affiliation(app, get_conn, admin_required, require_write, csrf_token, actor, trial_service=None):
     from flask import jsonify,render_template
-    service=AffiliationService(get_conn)
+    service=AffiliationService(get_conn,trial_service=trial_service,mail_sender=send_fx_email)
     @app.get('/admin/essais-broker/affiliation')
     @admin_required
     def affiliation_page():
@@ -309,7 +473,8 @@ def register_affiliation(app, get_conn, admin_required, require_write, csrf_toke
     def affiliation_action(action):
         try:
             data=require_write(admin=True)
-            if action=='mode' and set(data)=={'mode'}:service.settings(data['mode'],actor())
+            if action=='mode' and set(data) in ({'mode'},{'mode','automation'}):service.settings(data['mode'],actor(),data.get('automation'))
+            elif action=='automation' and set(data)=={'enabled'}:service.automation(data['enabled'],actor())
             elif action=='pause' and set(data)=={'trial_id','paused'}:service.pause(data['trial_id'],data['paused'],actor())
             elif action=='sync' and not data:service.sync(actor())
             else:raise TrialError('Action invalide',400)
@@ -322,7 +487,7 @@ def register_affiliation(app, get_conn, admin_required, require_write, csrf_toke
 
 
 def start_observer(service, logger):
-    """Web-only read worker. Global/per-case pause and DB lease remain authoritative."""
+    """Web-only affiliation worker; no trading or legacy mail scheduler."""
     if os.environ.get('FX_AFFILIATION_POLLING') != '1':
         return None
     import threading
@@ -332,11 +497,12 @@ def start_observer(service, logger):
         while not stop.wait(120):
             try:
                 service.sync()
+                service.dispatch()
             except TrialError as exc:
                 if exc.status not in (409,429):
                     logger.warning('FX observation unavailable: %s',str(exc))
             except Exception:
                 logger.error('FX observation interrupted; manual processing remains available')
-    thread=threading.Thread(target=run,name='fx-read-only-observer',daemon=True)
+    thread=threading.Thread(target=run,name='fx-affiliation-worker',daemon=True)
     thread.start()
     return stop
