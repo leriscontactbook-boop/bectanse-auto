@@ -452,7 +452,8 @@ class BrokerTrialService:
                         retry_after=int(result.get('retry_after',0)) if isinstance(result,dict) else 0
                     else:
                         label={'referral_pending':'Rattachement à vérifier','deposit_pending':'Dépôt à vérifier','active':'Essai activé','revoked':'Essai interrompu'}.get(t['status'],t['status'].replace('_',' '))
-                        text=f"Offre 15 jours — {subject}\nÉtape : {label}\nDossier : {t['id']}\nOuvre la fiche sécurisée pour les coordonnées et les contrôles."
+                        telegram_name=''.join('\\'+ch if ch in '_*`[' else ch for ch in str(m['nom']))
+                        text=f"Offre 15 jours — {subject}\nClient : {telegram_name}\nCode BCT : {m['code']}\nÉtape : {label}\nDossier : {t['id']}\nOuvre la fiche sécurisée pour les coordonnées et les contrôles."
                         ok=self.send_telegram(text,reply_markup={'inline_keyboard':[[{'text':'Ouvrir le dossier sécurisé','url':self.origin+'/admin/essais-broker?dossier='+t['id']}]]},chat_id=self.telegram_chat_id) is True
                     if not ok:
                         error='provider_delivery_failed'
@@ -789,7 +790,8 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
         page=page_arg('page');candidate_page=page_arg('candidate_page');size=50
         query='%'+request.args.get('q','').strip()[:100]+'%'
         candidate_query='%'+request.args.get('candidate_q','').strip()[:100]+'%'
-        filters={'action':"t.status IN ('referral_pending','deposit_pending')",'waiting':"t.status IN ('invited','referral_correction')",'deposit':"t.status IN ('deposit_ready','deposit_correction')",'active':"t.status='active'",'all':'TRUE'}
+        detected_sql="(t.status IN ('deposit_ready','deposit_correction') AND EXISTS(SELECT 1 FROM broker_affiliation_cases f WHERE f.trial_id=t.id AND f.details->>'deposit_seen'='true'))"
+        filters={'action':"(t.status IN ('referral_pending','deposit_pending') OR "+detected_sql+")",'waiting':"t.status IN ('invited','referral_correction')",'deposit':"t.status IN ('deposit_ready','deposit_correction')",'active':"t.status='active'",'all':'TRUE'}
         where=filters.get(request.args.get('filter','all'),'TRUE')+" AND (m.nom ILIKE :q OR m.email ILIKE :q OR t.member_code ILIKE :q OR t.broker_email ILIKE :q OR t.broker_reference ILIKE :q)"
         target_id=request.args.get('trial_id','').strip()
         if target_id:
@@ -802,11 +804,13 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
         c=get_conn()
         try:
             totals=dict(c.run('SELECT status,COUNT(*) FROM broker_trials GROUP BY status'))
+            detected_count=c.run('SELECT count(*) FROM broker_trials t WHERE '+detected_sql)[0][0]
             total=c.run('SELECT COUNT(*) FROM broker_trials t JOIN members m ON m.code=t.member_code WHERE '+where,**trial_params)[0][0]
             trials=c.run("""SELECT t.*,m.nom,m.email,m.telephone AS member_phone,
                 m.first_name AS member_first_name,m.last_name AS member_last_name,
                 m.access_level,m.email_verified_at,m.admin_suspended,m.stripe_subscription_id,
-                m.billing_status,m.manual_access_until
+                m.billing_status,m.manual_access_until,
+                (SELECT row_to_json(f) FROM broker_affiliation_cases f WHERE f.trial_id=t.id) AS affiliation
                 FROM broker_trials t JOIN members m ON m.code=t.member_code WHERE """+where+" ORDER BY CASE WHEN t.status IN ('referral_pending','deposit_pending') THEN 0 ELSE 1 END,t.updated_at ASC,t.id LIMIT :size OFFSET :offset",**trial_params,size=size,offset=(page-1)*size)
             columns=[col['name'] for col in c.columns];trials=[dict(zip(columns,row)) for row in trials]
             for trial in trials:
@@ -822,7 +826,7 @@ def register_broker_trial(app, *, get_conn, get_member, login_required, admin_re
         finally:c.close()
         return jsonify(ok=True,trials=trials,candidates=[dict(zip(('code','nom','email'),r)) for r in candidates],
             page=page,total=total,page_size=size,candidate_page=candidate_page,candidate_total=candidate_total,
-            totals=totals,outbox=dict(jobs),technical_outbox=technical,duplicate_email_groups=duplicates,
+            totals=totals,detected_count=detected_count,outbox=dict(jobs),technical_outbox=technical,duplicate_email_groups=duplicates,
             technical_failures=[dict(zip(('id','kind','attempts','created_at'),r)) for r in technical_failures],
             failures=[dict(zip(('id','trial_id','event','channel','attempts','error'),r)) for r in failures])
 

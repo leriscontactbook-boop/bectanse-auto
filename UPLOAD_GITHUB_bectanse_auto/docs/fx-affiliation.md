@@ -78,3 +78,11 @@ La préparation réserve le dossier pendant 15 minutes. Un autre équipier ne pe
 L’équipe confirme manuellement l’envoi après l’avoir effectué dans WhatsApp. L’ouverture seule ne vaut jamais preuve d’envoi. L’historique conserve le texte préparé, le numéro, l’acteur et les dates ; il ne prétend pas connaître les éventuelles modifications faites dans WhatsApp ni la réception du message. Les préparations abandonnées expirent ; leur propriétaire peut les annuler ou déclarer tardivement un envoi réellement effectué.
 
 Les emails automatiques de relance de dépôt sont différés pendant une préparation WhatsApp active et pendant les 24 heures suivant un envoi déclaré. Les confirmations de rattachement restent distinctes. Les accès membres et la validation manuelle des 350 EUR ne changent pas.
+
+## Telegram FX : inscriptions et dépôts
+
+Le worker observe toutes les inscriptions du broker configuré (Bullwaves), y compris sans dossier BCT. La première lecture complète établit une référence silencieuse ; elle ne rejoue pas l'historique. Une nouvelle ligne déclenche une alerte d'inscription, un premier dépôt positif ou une augmentation du compteur déclenche une alerte dépôt. Le premier montant retourné est identifié comme premier dépôt du compte, jamais comme montant du dernier versement ; une devise absente reste absente. La validation des 350 EUR reste manuelle.
+
+Les événements sont dédupliqués par Trader ID, type et compteur de dépôt. Le compteur mémorisé ne diminue pas. Une réservation SQL est validée avant l'appel Telegram (sans parse_mode ni retry réseau). Un timeout ou un crash après réservation n'est pas rejoué automatiquement : l'état incertain/sending reste visible dans Assistance FX pour contrôle humain. Cette stratégie évite les doublons mais ne promet pas une livraison exactement une fois en cas de panne réseau. Les erreurs Telegram explicites sont conservées sans renvoi aveugle. Le canal équipe est celui déjà configuré pour les essais privés.
+
+La vue Essais privés inclut les observations API, date de lecture et devise disponible, et place les dépôts détectés non encore validés dans À traiter. Les notifications habituelles des essais comportent désormais le nom et le code BCT.

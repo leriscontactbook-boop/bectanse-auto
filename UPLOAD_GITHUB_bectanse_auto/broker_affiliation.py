@@ -50,6 +50,8 @@ def ensure_schema(c):
         c.run(sql)
     from broker_contacts import ensure_schema as ensure_contacts
     ensure_contacts(c)
+    from broker_fx_notifications import ensure_schema as ensure_notifications
+    ensure_notifications(c)
 
 
 class ProviderError(Exception):
@@ -373,7 +375,8 @@ class AffiliationService:
                 WHERE t.status NOT IN ('active','expired','revoked','rejected') ORDER BY t.updated_at DESC LIMIT 200''')
             audit=c.run('SELECT actor,event,details,created_at FROM broker_affiliation_audit ORDER BY id DESC LIMIT 20')
             mails=c.run('SELECT kind,status,count(*) FROM broker_affiliation_mail GROUP BY kind,status ORDER BY kind,status')
-            return dict(mode=mode,automation=settings['automation'],mails=mails,polling_enabled=os.environ.get('FX_AFFILIATION_POLLING')=='1',key_configured=bool(os.environ.get('FX_AFFILIATION_KEY')),contract_configured=bool(os.environ.get('FX_AFFILIATION_CONTRACT')),
+            notifications=c.run('SELECT kind,status,count(*) FROM broker_fx_notifications GROUP BY kind,status ORDER BY kind,status')
+            return dict(notifications=notifications,mode=mode,automation=settings['automation'],mails=mails,polling_enabled=os.environ.get('FX_AFFILIATION_POLLING')=='1',key_configured=bool(os.environ.get('FX_AFFILIATION_KEY')),contract_configured=bool(os.environ.get('FX_AFFILIATION_CONTRACT')),
                         broker=os.environ.get('FX_AFFILIATION_BROKER',''),runs=runs,cases=cases,audit=audit)
         finally:
             c.close()
@@ -398,6 +401,8 @@ class AffiliationService:
                 settings=row_dict(c,'SELECT * FROM broker_affiliation_settings WHERE id=1 FOR UPDATE')
                 if settings['mode']!='observe':
                     raise ProviderError('paused_during_sync')
+                from broker_fx_notifications import observe
+                observe(c,rows)
                 trials=c.run('SELECT t.*,m.nom AS bct_name FROM broker_trials t JOIN members m ON m.code=t.member_code ORDER BY t.id')
                 columns=[x['name'] for x in c.columns];trials=[dict(zip(columns,t)) for t in trials]
                 names={}
@@ -505,6 +510,8 @@ def start_observer(service, logger):
         while not stop.wait(120):
             try:
                 service.sync()
+                from broker_fx_notifications import dispatch as dispatch_notifications
+                dispatch_notifications(service.get_conn,service.trial_service.telegram_chat_id if service.trial_service else None)
                 service.dispatch()
             except TrialError as exc:
                 if exc.status not in (409,429):
