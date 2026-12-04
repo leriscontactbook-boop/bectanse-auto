@@ -95,3 +95,11 @@ def test_recent_automatic_email_requires_override(lab):
     s=svc(lab)
     with pytest.raises(TrialError,match='24 h'):s.prepare(tid,payload(s,tid),'alice')
     assert s.context(tid)['summary']['email_at']
+
+def test_expired_unconfirmed_contact_still_warns_team(lab):
+    _,tid=seed(lab);s=svc(lab);s.prepare(tid,payload(s,tid),'alice')
+    c=lab.conn();c.run("UPDATE broker_trial_contacts SET expires_at=NOW()-INTERVAL '1 minute'");c.close()
+    assert s.context(tid)['summary']['prepared_at'] is not None
+    assert s.context(tid)['summary']['sent_at'] is None
+    with pytest.raises(TrialError,match='24 h'):s.prepare(tid,payload(s,tid),'bob')
+    s.prepare(tid,payload(s,tid,override=True),'bob')

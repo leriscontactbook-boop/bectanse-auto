@@ -65,7 +65,7 @@ class ContactService:
         if not isinstance(ids,list) or len(ids)>200 or any(not isinstance(i,str) or len(i)>80 for i in ids):raise TrialError('Liste invalide',400)
         rows=c.run("""SELECT t.id,
           (SELECT max(sent_at) FROM broker_trial_contacts w WHERE w.trial_id=t.id AND w.status='sent'),
-          (SELECT max(prepared_at) FROM broker_trial_contacts w WHERE w.trial_id=t.id AND w.status='prepared' AND w.expires_at>NOW()),
+          (SELECT max(prepared_at) FROM broker_trial_contacts w WHERE w.trial_id=t.id AND w.status='prepared'),
           GREATEST((SELECT max(sent_at) FROM broker_trial_outbox o WHERE o.trial_id=t.id AND o.channel='email' AND o.status='sent'),
           (SELECT max(sent_at) FROM broker_affiliation_mail a WHERE a.trial_id=t.id AND a.status='sent'))
           FROM broker_trials t WHERE t.id=ANY(:ids)""",ids=ids)
@@ -95,7 +95,7 @@ class ContactService:
             if t['version']!=data['version'] or stage_for(t,f)!=data['stage']:raise TrialError('L’étape du client a changé. Recharge le message avant de contacter le client.')
             if c.run("SELECT 1 FROM broker_trial_contacts WHERE trial_id=:id AND status='prepared' AND expires_at>NOW()",id=tid):raise TrialError('Un contact est déjà en préparation pour ce dossier. Consulte l’historique ; la réservation dure 15 minutes.')
             summary=self.summary(c,[tid])[tid]
-            recent=any(d and (datetime.now(timezone.utc)-utc(d)).total_seconds()<86400 for d in (summary['sent_at'],summary['email_at']))
+            recent=any(d and (datetime.now(timezone.utc)-utc(d)).total_seconds()<86400 for d in (summary['sent_at'],summary['email_at'],summary['prepared_at']))
             if recent and not data['override']:raise TrialError('Un contact date de moins de 24 h. Confirme que ce nouveau message est nécessaire.')
             c.run('INSERT INTO broker_trial_contacts(id,trial_id,actor,stage,phone,message) VALUES(:id,:t,:a,:s,:p,:m)',id=cid,t=tid,a=actor,s=data['stage'],p=phone,m=message)
             c.run("INSERT INTO broker_trial_events(trial_id,actor,event,details) VALUES(:t,:a,'whatsapp_prepared',jsonb_build_object('contact_id',CAST(:id AS TEXT),'stage',CAST(:s AS TEXT)))",t=tid,a=actor,id=cid,s=data['stage'])
