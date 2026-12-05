@@ -2415,11 +2415,21 @@ def _admin_session_valid():
     return bool(session.get("admin_authenticated"))
 
 
+def _admin_key_matches(supplied):
+    """Constant-time comparison accepts UTF-8 input without changing the secret."""
+    if not supplied:
+        return False
+    try:
+        return hmac.compare_digest(str(supplied).encode("utf-8"), str(ADMIN_KEY).encode("utf-8"))
+    except UnicodeError:
+        return False
+
+
 def _admin_request_allowed():
     if _admin_session_valid():
         return True
     supplied = request.headers.get("X-Admin-Key", "")
-    return bool(supplied) and hmac.compare_digest(str(supplied), str(ADMIN_KEY))
+    return _admin_key_matches(supplied)
 
 
 def _safe_admin_next(candidate):
@@ -2480,8 +2490,10 @@ def admin_panel():
         return redirect(next_path)
     return render_template("admin_panel.html", admin_key="")
 
-@app.route("/admin-panel/login", methods=["POST"])
+@app.route("/admin-panel/login", methods=["GET", "POST"])
 def admin_panel_login():
+    if request.method == "GET":
+        return redirect(url_for("admin_panel"))
     key = request.form.get("key","")
     next_path = _safe_admin_next(request.form.get("next"))
     remote = request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip()
@@ -2494,7 +2506,7 @@ def admin_panel_login():
                 error="Trop de tentatives. Réessaie dans 15 minutes.",
                 next_path=next_path,
             ), 429
-    if hmac.compare_digest(str(key), str(ADMIN_KEY)):
+    if _admin_key_matches(key):
         session.clear()
         session["admin_authenticated"] = True
         session["admin_authenticated_at"] = time.time()
