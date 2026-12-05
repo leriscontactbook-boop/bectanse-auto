@@ -1,0 +1,41 @@
+/* Task-first broker guide, shared with the public video shortcut. */
+.broker-video-shortcut{grid-column:1/-1;display:block;width:100%;min-height:56px;padding:18px 22px;text-align:left;border:2px solid #b64b1c;border-radius:12px;background:#fff2e5;color:#54250f;font:700 16px/1.5 Inter,sans-serif;cursor:pointer}
+.broker-video-shortcut:hover{background:#ffe5cb}
+.broker-video-shortcut:focus-visible,.onboarding-text-link:focus-visible{outline:3px solid #ff8b49;outline-offset:4px}
+body.broker-task-mode .arrival-cinema,body.broker-task-mode .guide-intro,body.broker-task-mode .testimonial-section,body.broker-task-mode .vip-gallery,body.broker-task-mode .after,body.broker-task-mode .closing-invitation,body.broker-task-mode .vip-bridge{display:none!important}
+body.broker-task-mode #guide{margin:0 0 48px;padding-top:12px!important}
+body.broker-task-mode #guide[data-reveal]{opacity:1!important;transform:none!important}
+body.broker-task-mode .guide-nav{display:none!important}
+body.broker-task-mode .guide-heading h2{font-size:clamp(26px,4vw,36px);line-height:1.2}
+body.broker-task-mode .guide-heading p,body.broker-task-mode .guide-content p,body.broker-task-mode .guide-content label,body.broker-task-mode .guide-content li{font-size:16px;line-height:1.65}
+body.broker-task-mode .guide-content .subtle,body.broker-task-mode .rail-note{font-size:14px;line-height:1.5;color:#c5c9cc}
+body.broker-task-mode .guide-content h3{font-size:23px;line-height:1.3;margin:10px 0 12px;color:#fff4e9}
+body.broker-task-mode .registration-film{padding:22px;border:2px solid #ef8c51;border-radius:16px;background:#26201c;margin:18px 0 24px}
+body.broker-task-mode .registration-film video{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#080808;border-radius:10px;margin:16px 0 0}
+body.broker-task-mode .registration-film .eyebrow,body.broker-task-mode .onboarding-step .eyebrow{font-size:14px;letter-spacing:.04em;color:#ffbc91}
+body.broker-task-mode .onboarding-step{padding:24px 0;border-top:1px solid #4b4844;scroll-margin-top:24px}
+body.broker-task-mode .onboarding-step img{display:block;width:100%;height:auto;margin:16px 0;border-radius:10px}
+body.broker-task-mode .onboarding-step summary{min-height:48px;display:flex;align-items:center;font-size:16px;cursor:pointer;list-style:none;padding:12px 0;text-decoration:underline;text-underline-offset:4px}
+body.broker-task-mode .onboarding-step summary::-webkit-details-marker{display:none}
+body.broker-task-mode .onboarding-text-link,body.broker-task-mode .video-fallback a{display:inline-block;padding:12px 0;color:#ffbc91;font-size:16px;text-underline-offset:4px}
+body.broker-task-mode #trial-body .button,body.broker-task-mode #trial-contact .button{width:100%;min-height:52px;white-space:normal;text-align:center;line-height:1.5;font-size:16px;justify-content:center;box-sizing:border-box}
+body.broker-task-mode #trial-body .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+body.broker-task-mode #trial-body input:not([type=checkbox]){width:100%;min-width:0;min-height:48px;box-sizing:border-box;font-size:16px}
+body.broker-task-mode #trial-body .check{display:flex;align-items:flex-start;gap:12px;margin:20px 0}
+body.broker-task-mode #trial-body input[type=checkbox]{flex:0 0 22px;width:22px;height:22px;margin-top:3px}
+body.broker-task-mode .notice{padding:16px;border:1px solid #806348;border-radius:10px;background:#2c241d;color:#ffe4ce}
+body.broker-task-mode #trial-error:not(:empty){padding:16px;border:1px solid #e6a894;border-radius:10px;color:#ffd2c5}
+body.broker-task-mode #trial-note:empty{display:none}
+body.broker-task-mode #trial-note:not(:empty){padding:16px;border-left:3px solid #ffbc91;background:#30251e;color:#ffe4ce;white-space:pre-line}
+body.broker-task-mode .summary-row{display:flex;gap:10px;align-items:center;padding:12px 10px;font-size:14px;color:#bdc2c6;border-radius:9px}
+body.broker-task-mode .summary-row .dot{flex:0 0 24px;text-align:center}
+body.broker-task-mode .summary-row.current-step{background:#38271c;color:#ffe1cb;border:1px solid #b9784a}
+body.broker-task-mode #live-referral{scroll-margin-top:28px}
+/* Replace inherited character decorations with SVG assets. */
+#video-points li::before{content:""!important;display:inline-block;width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 4 4L19 6' fill='none' stroke='%23ffbc91' stroke-width='2'/%3E%3C/svg%3E") center/16px 16px no-repeat}
+.discovery-video-field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%2354250f' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:18px 18px}
+@media(max-width:850px){body.broker-task-mode #guide{display:flex;flex-direction:column;gap:16px}body.broker-task-mode #guide>div,body.broker-task-mode #guide>.rail{width:100%;min-width:0}body.broker-task-mode #steps{display:none!important}body.broker-task-mode .rail-note{display:none}body.broker-task-mode .track{margin-bottom:0}body.broker-task-mode .progress-label{font-size:14px}}
+@media(max-width:570px){body.broker-task-mode .guide-heading,body.broker-task-mode .guide-content{padding-left:16px;padding-right:16px}body.broker-task-mode .registration-film{padding:16px;margin-top:16px}body.broker-task-mode #trial-body .fields{grid-template-columns:minmax(0,1fr)}body.broker-task-mode .guide-heading h2{font-size:27px}body.broker-task-mode .guide-content h3{font-size:22px}.broker-video-shortcut{padding:16px}}
+
+body.broker-task-mode .header .private::before{content:none!important}
+@media(max-width:850px){body.broker-task-mode .header{padding-top:12px;padding-bottom:12px}body.broker-task-mode .rail{padding:10px 14px}body.broker-task-mode .guide-heading{padding-top:18px}body.broker-task-mode #trial-status{margin:12px 0;padding:10px 12px;font-size:14px}body.broker-task-mode .registration-film>p:not(.video-fallback){font-size:14px;line-height:1.5;margin:8px 0}body.broker-task-mode .registration-film{padding:14px}body.broker-task-mode .registration-film h3{margin:8px 0;font-size:22px}}

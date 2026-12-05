@@ -18,7 +18,9 @@
   });
   field.append(label,select);
   var cta=document.createElement('a');cta.className='discovery-signup-cta';cta.href='/decouverte/commencer';cta.textContent='Créer mon accès gratuit';
-  bar.append(field,cta);layout.insertBefore(bar,menu);
+  var help=document.createElement('button');help.type='button';help.className='broker-video-shortcut';help.textContent='Comment m’inscrire sur Bullwaves ? Vidéo · 1 min 28';
+  help.addEventListener('click',function(){var registration=buttons.find(function(b){return b.dataset.video==='5'});if(registration){registration.click();sync();var title=document.getElementById('video-title');title.setAttribute('tabindex','-1');title.focus({preventScroll:true});}});
+  bar.append(help,field,cta);layout.insertBefore(bar,menu);
   function sync(){var active=buttons.find(function(button){return button.getAttribute('aria-current')==='step'});if(active)select.value=active.dataset.video;}
   select.addEventListener('change',function(){var button=buttons.find(function(b){return b.dataset.video===select.value});if(button)button.click();sync();});
   new MutationObserver(sync).observe(menu,{subtree:true,attributes:true,attributeFilter:['aria-current']});
