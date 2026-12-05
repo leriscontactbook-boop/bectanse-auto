@@ -2,6 +2,7 @@
 import json
 import os
 import requests
+from urllib.parse import quote
 from broker_trial import transaction, row_dict
 
 DDL=(
@@ -51,11 +52,47 @@ def message(job):
     return text
 
 
-def send_once(text,chat_id):
+def registration_contact(c,job):
+    """Only a unique, current FX match may supply a recipient; never guess a phone."""
+    if job['kind']!='registration':return None,''
+    from broker_affiliation import name_key,trial_name
+    from broker_contacts import phone_number
+    from broker_trial import TrialError
+    rows=c.run("""SELECT t.*,m.nom AS bct_name,m.telephone AS member_phone,
+        f.trader_id,f.verdict,f.paused,f.details AS fx_details
+        FROM broker_trials t JOIN members m ON m.code=t.member_code
+        LEFT JOIN broker_affiliation_cases f ON f.trial_id=t.id""")
+    columns=[x['name'] for x in c.columns]
+    candidates=[dict(zip(columns,r)) for r in rows]
+    candidates=[t for t in candidates if trial_name(t)==name_key(job['name'])]
+    seen=c.run('SELECT name FROM broker_fx_seen')
+    if len(candidates)!=1 or sum(name_key(r[0])==name_key(job['name']) for r in seen)!=1:
+        return None,'WhatsApp indisponible : correspondance client absente ou ambiguë.'
+    t=candidates[0]
+    if t['trader_id']!=job['trader_id'] or t['paused'] or t['verdict'] not in ('deposit_waiting','deposit_review','deposit_observed') or t['status'] in ('revoked','rejected','expired'):
+        return None,'WhatsApp indisponible : rattachement à contrôler dans le dossier.'
+    try:phone=phone_number(t.get('phone') or t.get('member_phone'))
+    except TrialError:return None,'WhatsApp indisponible : numéro international manquant ou invalide.'
+    d=t.get('fx_details') or {}
+    deposited=d.get('deposit_seen') or (d.get('amount_cents') or 0)>0 or (d.get('deposit_count') or 0)>0
+    text='Bonjour '+job['name']+',\n\nTon inscription chez Bullwaves est bien retrouvée et ton compte est rattaché à notre affiliation. '
+    if t['status']=='active':
+        text+='Ton accès à l’essai est actif. As-tu besoin d’aide pour retrouver ton espace ?'
+    elif deposited or t['status'] in ('deposit_pending','deposit_correction'):
+        text+='Ton dépôt est en cours de vérification par notre équipe avant l’activation de l’essai. Ne fais pas de second dépôt. Es-tu disponible si nous avons besoin d’une précision ?'
+    else:
+        text+='Il reste l’étape du dépôt pour poursuivre ton essai : un dépôt unique d’au moins 350 € chez le broker, puis sa validation par notre équipe. Si tu as déjà déposé, ne refais pas de dépôt : indique-le-nous pour vérification. Es-tu disponible ? Nous pouvons t’accompagner dans cette étape.'
+    text+='\n\nL’équipe Bectanse Académie'
+    return 'https://wa.me/'+phone+'?text='+quote(text,safe=''),'WhatsApp : message prérempli, à relire avant envoi. Le clic ne confirme pas un contact effectué.'
+
+
+def send_once(text,chat_id,whatsapp_url=None):
     token=os.environ.get('BOT_TOKEN')
     if not token or not chat_id:return {'status':'failed','error':'telegram_not_configured'}
+    keyboard=[[{'text':'Ouvrir FX affiliation','url':'https://partner.fxaffiliation.com/inscriptions?preset=ytd'}]]
+    if whatsapp_url:keyboard.append([{'text':'Contacter sur WhatsApp','url':whatsapp_url}])
     try:
-        response=requests.post('https://api.telegram.org/bot'+token+'/sendMessage',json={'chat_id':str(chat_id),'text':text,'reply_markup':{'inline_keyboard':[[{'text':'Ouvrir FX affiliation','url':'https://partner.fxaffiliation.com/inscriptions?preset=ytd'}]]}},timeout=15)
+        response=requests.post('https://api.telegram.org/bot'+token+'/sendMessage',json={'chat_id':str(chat_id),'text':text,'reply_markup':{'inline_keyboard':keyboard}},timeout=15)
         result=response.json()
         if result.get('ok') is True:return {'status':'sent','message_id':str(result['result']['message_id'])}
         return {'status':'failed','error':'telegram_rejected'}
@@ -70,9 +107,13 @@ def dispatch(get_conn,chat_id,sender=send_once,limit=20):
         with transaction(get_conn) as c:
             if c.run('SELECT mode FROM broker_affiliation_settings WHERE id=1')[0][0]!='observe':break
             job=row_dict(c,"""UPDATE broker_fx_notifications SET status='sending' WHERE id=(SELECT id FROM broker_fx_notifications WHERE status='pending' ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING *""")
+            if job:
+                whatsapp_url,contact_note=registration_contact(c,job)
         if not job:break
         # Claim is committed before the network call. No automatic replay after crash/timeout.
-        try:result=sender(message(job),chat_id)
+        text=message(job)+('\n'+contact_note if contact_note else '')
+        try:
+            result=sender(text,chat_id,whatsapp_url=whatsapp_url) if whatsapp_url else sender(text,chat_id)
         except Exception:result={'status':'uncertain','error':'delivery_uncertain'}
         with transaction(get_conn) as c:
             c.run("""UPDATE broker_fx_notifications SET status=:status,error=:error,message_id=:mid,sent_at=CASE WHEN :status='sent' THEN NOW() ELSE NULL END WHERE id=:id""",status=result['status'],error=result.get('error',''),mid=result.get('message_id'),id=job['id'])
