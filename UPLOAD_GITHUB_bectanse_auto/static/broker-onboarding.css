@@ -39,3 +39,5 @@ body.broker-task-mode #live-referral{scroll-margin-top:28px}
 
 body.broker-task-mode .header .private::before{content:none!important}
 @media(max-width:850px){body.broker-task-mode .header{padding-top:12px;padding-bottom:12px}body.broker-task-mode .rail{padding:10px 14px}body.broker-task-mode .guide-heading{padding-top:18px}body.broker-task-mode #trial-status{margin:12px 0;padding:10px 12px;font-size:14px}body.broker-task-mode .registration-film>p:not(.video-fallback){font-size:14px;line-height:1.5;margin:8px 0}body.broker-task-mode .registration-film{padding:14px}body.broker-task-mode .registration-film h3{margin:8px 0;font-size:22px}}
+
+@media(max-width:850px){body.broker-task-mode>.preview{display:none}body.broker-task-mode .header .private{display:none}body.broker-task-mode .guide-heading p{margin:12px 0}body.broker-task-mode #trial-status{margin:8px 0}body.broker-task-mode .registration-film{margin-top:12px}}
