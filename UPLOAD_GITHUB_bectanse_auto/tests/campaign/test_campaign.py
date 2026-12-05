@@ -51,6 +51,10 @@ try:
    super().run("SET statement_timeout='10s'")
   def run(self,sql,*a,**kw):
    if re.search(r'\bpublic\s*\.',sql,re.I):raise RuntimeError('QA blocks explicitly public SQL')
+   # Advisory locks are database-wide, unlike the disposable QA schema.
+   # Keep the real locking behavior without contending with the live FX worker.
+   for function in ('pg_try_advisory_lock','pg_advisory_unlock'):
+    sql=sql.replace(function+'(726301,1)',function+"(hashtext('"+schema+"'),1)")
    return super().run(sql,*a,**kw)
  pg8000.native.Connection=IsolatedConnection
  import app as mod
