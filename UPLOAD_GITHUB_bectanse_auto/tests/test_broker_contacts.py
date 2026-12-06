@@ -24,13 +24,12 @@ def test_stage_drafts(state):
     assert stage==state and label and 'Jean' in msg
     if state in ('invited','referral_pending'):
         assert BROKER_URL in msg and '/offre-decouverte' not in msg
-    elif state=='deposit_ready':assert 'https://portal.bullwaves.com/login' in msg and '/offre-decouverte' not in msg
+    elif state in ('deposit_ready','deposit_pending','deposit_correction'):assert 'https://portal.bullwaves.com/login' in msg and '/offre-decouverte' not in msg
     else:assert '/offre-decouverte' in msg
-    if state in ('deposit_pending','deposit_correction'):assert 'second' in msg or 'refais pas' in msg
 
 def test_observed_deposit_never_asks_another_deposit():
     stage,_,msg=draft({'status':'deposit_ready','nom':'Jean'},{'details':{'deposit_seen':True}},'https://example.invalid')
-    assert stage=='deposit_detected' and 'Ne fais pas de second dépôt' in msg
+    assert stage=='deposit_detected' and 'Tu n’as pas besoin d’effectuer un nouveau dépôt' in msg
 
 def test_prepare_is_not_sent_and_edit_is_preserved(lab):
     _,tid=seed(lab);s=svc(lab);p=payload(s,tid,message='Bonjour Jean & merci !');r=s.prepare(tid,p,'alice')
@@ -141,3 +140,37 @@ def test_campaign_uses_full_explicit_first_name():
     assert message.startswith('Hello Jean Marc 👋')
     _,_,message=draft({'status':'referral_pending','member_first_name':'Élodie','nom':'Élodie Dupont'},None,'https://example.invalid')
     assert message.startswith('Hello Élodie 👋')
+
+
+@pytest.mark.parametrize('state',['deposit_ready','deposit_pending','deposit_correction'])
+@pytest.mark.parametrize('details',[{},None,{'deposit_seen':False,'amount_cents':0,'deposit_count':0}])
+def test_no_broker_deposit_uses_waiting_message(state,details):
+    from broker_contacts import DEPOSIT_MESSAGE
+    stage,label,msg=draft({'status':state,'first_name':'Élodie'}, {'details':details}, 'https://example.invalid')
+    assert stage==state and label=='Dépôt en attente'
+    assert msg==DEPOSIT_MESSAGE.format(first_name='Élodie')
+
+
+@pytest.mark.parametrize('state',['deposit_ready','deposit_pending','deposit_correction'])
+@pytest.mark.parametrize('details',[{'deposit_seen':True},{'amount_cents':32484},{'deposit_count':1}])
+def test_any_broker_deposit_evidence_uses_detected_message(state,details):
+    from broker_contacts import DEPOSIT_DETECTED_MESSAGE,whatsapp_url
+    from urllib.parse import urlsplit,parse_qs
+    stage,label,msg=draft({'status':state,'first_name':'Élodie'}, {'details':details}, 'https://example.invalid')
+    assert stage=='deposit_detected' and label=='Dépôt détecté, contrôle manuel en attente'
+    assert msg==DEPOSIT_DETECTED_MESSAGE.format(first_name='Élodie')
+    assert 'effectuer ton premier dépôt' not in msg
+    assert len(msg.split('\n\n'))==9
+    assert parse_qs(urlsplit(whatsapp_url('33612345678',msg)).query)['text']==[msg]
+
+
+def test_new_broker_deposit_blocks_previously_prepared_waiting_message(lab):
+    import json
+    _,tid=seed(lab)
+    c=lab.conn();c.run("UPDATE broker_trials SET status='deposit_pending' WHERE id=:id",id=tid);c.close()
+    s=svc(lab);p=payload(s,tid);prepared=s.prepare(tid,p,'alice')
+    c=lab.conn()
+    c.run("INSERT INTO broker_affiliation_cases(trial_id,details) VALUES(:id,CAST(:d AS JSONB)) ON CONFLICT(trial_id) DO UPDATE SET details=EXCLUDED.details",d=json.dumps({'deposit_seen':True}),id=tid)
+    c.close()
+    assert s.context(tid)['stage']=='deposit_detected'
+    with pytest.raises(TrialError,match='étape'):s.open(tid,prepared['id'],'alice')

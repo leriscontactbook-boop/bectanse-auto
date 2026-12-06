@@ -30,7 +30,8 @@ def phone_number(value):
 
 def stage_for(t,f):
     state=t['status']
-    if state=='deposit_ready' and f and (f['details'].get('deposit_seen') or (f['details'].get('amount_cents') or 0)>0 or (f['details'].get('deposit_count') or 0)>0):return 'deposit_detected'
+    details=(f or {}).get('details') or {}
+    if state in ('deposit_ready','deposit_pending','deposit_correction') and (details.get('deposit_seen') or (details.get('amount_cents') or 0)>0 or (details.get('deposit_count') or 0)>0):return 'deposit_detected'
     return state
 
 
@@ -84,6 +85,25 @@ https://portal.bullwaves.com/login
 Si tu rencontres une difficulté pour le dépôt, écris-nous directement : on est là pour t’aider et répondre à tes questions. Si tu le souhaites, on peut aussi organiser un appel 😊"""
 
 
+DEPOSIT_DETECTED_MESSAGE = """Hello {first_name} 👋 Comment vas-tu ?
+
+Bonne nouvelle : *un dépôt a bien été détecté sur ton compte chez notre partenaire broker.* 😊
+
+*Notre équipe doit encore vérifier le montant et la transaction avant de finaliser l’activation de ton accès à la BECTANSE ACADÉMIE.*
+
+*Tu n’as pas besoin d’effectuer un nouveau dépôt pendant cette vérification.*
+
+🎁 Pour rappel, notre offre spéciale te permet de profiter d’*un mois entier d’accès offert*, au lieu des *500 € d’abonnement habituels*. L’offre se termine le *dimanche 13 décembre à 23 h 59*.
+
+Tu pourras profiter de nos signaux, de notre robot de trading automatique, de nos formations, de nos outils et de notre application privée, avec notre accompagnement. 🤝
+
+*L’abonnement est offert pendant un mois.* Ton dépôt concerne ton propre compte de trading : *il ne s’agit pas de frais d’abonnement*.
+
+Nous te confirmerons ici dès que la vérification sera terminée. Si nous avons besoin d’un justificatif ou d’une précision, nous te contacterons directement.
+
+Si tu as des questions, réponds-nous ici : on est là pour t’aider. 😊"""
+
+
 def whatsapp_url(phone, message):
     # Open Web directly: the wa.me redirect can replace supplementary Unicode emojis.
     # Encode the complete string once, including blank lines and URL ampersands.
@@ -92,18 +112,19 @@ def whatsapp_url(phone, message):
 
 def draft(t,f,origin):
     stage=stage_for(t,f)
-    if stage in ('invited', 'referral_pending', 'deposit_ready'):
+    if stage in ('invited', 'referral_pending', 'deposit_ready', 'deposit_pending', 'deposit_correction', 'deposit_detected'):
         first_name=(t.get('first_name') or t.get('member_first_name') or '').strip()
         if not first_name:
             first_name=((t.get('nom') or '').strip().split() or [''])[0]
-        template=DEPOSIT_MESSAGE if stage=='deposit_ready' else REGISTRATION_MESSAGE
-        label='Dépôt en attente' if stage=='deposit_ready' else 'Rattachement à vérifier'
+        if stage=='deposit_detected':
+            template,label=DEPOSIT_DETECTED_MESSAGE,'Dépôt détecté, contrôle manuel en attente'
+        elif stage in ('deposit_ready','deposit_pending','deposit_correction'):
+            template,label=DEPOSIT_MESSAGE,'Dépôt en attente'
+        else:
+            template,label=REGISTRATION_MESSAGE,'Rattachement à vérifier'
         return stage,label,template.format(first_name=first_name)
     texts={
       'referral_correction':('Informations du compte à préciser','Nous avons besoin d’une précision sur ton compte broker. Consulte le retour de l’équipe dans ton parcours BCT. N’effectue pas de dépôt avant confirmation du rattachement.'),
-      'deposit_detected':('Dépôt détecté, contrôle manuel en attente','Un dépôt a été détecté dans le dashboard du broker. L’équipe doit encore vérifier le montant et la transaction avant d’activer ton accès. Ne fais pas de second dépôt. Tu peux demander le contrôle dans ton parcours BCT.'),
-      'deposit_pending':('Dépôt déclaré, contrôle en attente','Ta demande de vérification du dépôt est enregistrée. L’équipe contrôle la transaction et le minimum de 350 € avant d’activer ton accès. Ne fais pas de second dépôt.'),
-      'deposit_correction':('Dépôt à clarifier','L’équipe a besoin d’une précision pour vérifier ton dépôt. Consulte le retour dans ton parcours BCT. Ne refais pas de dépôt sans clarification avec nous.'),
       'active':('Accès actif','Ton accès offert est actif. As-tu pu te connecter et retrouver les contenus de l’Académie ? Dis-nous si tu as besoin d’aide.'),
       'expired':('Essai terminé','Ton essai est terminé. Souhaites-tu faire le point sur ton expérience ou obtenir de l’aide sur les possibilités de poursuivre ? Aucun renouvellement automatique n’est déclenché.'),
       'revoked':('Accès interrompu','Ton accès offert a été interrompu. Consulte le retour de l’équipe dans ton parcours BCT et réponds-nous si tu souhaites une clarification.'),
