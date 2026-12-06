@@ -129,6 +129,8 @@ def cycle(get_conn, action_token, send_email, now=None):
         if c.run('SELECT mode FROM broker_affiliation_settings WHERE id=1')[0][0]!='observe':return {'sent':0,'paused':True}
         rows=c.run('SELECT email,member_code FROM deposit_week_audience WHERE campaign=:key ORDER BY email',key=KEY)
         for email,code in rows:
+            if not c.run('SELECT enabled FROM deposit_week_campaign WHERE campaign=:key',key=KEY)[0][0]:break
+            if c.run('SELECT mode FROM broker_affiliation_settings WHERE id=1')[0][0]!='observe':break
             if sent+uncertain>=50:break
             if c.run('SELECT 1 FROM deposit_week_delivery WHERE campaign=:key AND email=:email AND (stage=:stage OR status IN (\'intent\',\'uncertain\'))',key=KEY,email=email,stage=stage):continue
             check_time=fixed_now or datetime.now(timezone.utc)
