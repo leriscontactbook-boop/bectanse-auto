@@ -45,9 +45,9 @@ Bienvenue à la BECTANSE ACADÉMIE ! 🎉
 
 👉 https://go.bullwaves.com/visit/?bta=35465&brand=bullwaves&afp=leris
 
-🎁 Il reste seulement *13 heures pour profiter d’un mois entier d’accès offert*, au lieu des *500 € d’abonnement habituels*.
+🎁 Il reste seulement *7 jours pour profiter d’un mois entier d’accès offert*, au lieu des *500 € d’abonnement habituels*.
 
-L’offre se termine ce *dimanche 6 décembre à 23 h 59*.
+L’offre se termine ce *dimanche 13 décembre à 23 h 59*.
 
 Tu pourras profiter de nos signaux, de notre robot de trading automatique, de nos formations, de nos outils et de notre application privée, avec notre accompagnement. 🤝
 
@@ -67,9 +67,9 @@ Bienvenue à la BECTANSE ACADÉMIE ! 🎉
 
 *Il ne te reste plus qu’à effectuer ton premier dépôt sur ton compte de trading pour que nous puissions finaliser l’activation de ton accès.*
 
-🎁 Il reste seulement *24 heures pour profiter d’un mois entier d’accès offert*, au lieu des *500 € d’abonnement habituels*.
+🎁 Il reste seulement *7 jours pour profiter d’un mois entier d’accès offert*, au lieu des *500 € d’abonnement habituels*.
 
-L’offre se termine ce *dimanche 6 décembre inclus*.
+L’offre se termine ce *dimanche 13 décembre inclus*.
 
 Tu pourras profiter de nos signaux, de notre robot de trading automatique, de nos formations, de nos outils et de notre application privée, avec notre accompagnement. 🤝
 

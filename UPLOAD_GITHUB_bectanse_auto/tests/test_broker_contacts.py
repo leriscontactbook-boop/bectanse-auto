@@ -124,6 +124,8 @@ def test_campaign_unicode_paragraphs_and_links_survive_preparation(lab,state):
     assert all(emoji in message for emoji in ('👋','🎉','🎁','🤝','😊','👉'))
     assert 'L’équipe Bectanse Académie' not in message
     assert len(message)<3000
+    assert 'dimanche 13 décembre' in message and '*7 jours pour profiter' in message
+    assert 'dimanche 6 décembre' not in message and '13 heures' not in message and '24 heures' not in message
     prepared=s.prepare(tid,p,'alice')
     for url in (prepared['url'],s.open(tid,prepared['id'],'alice')):
         assert parse_qs(urlsplit(url).query)=={'text':[message]}
