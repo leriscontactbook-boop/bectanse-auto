@@ -22,8 +22,9 @@ def test_phone_format():
 def test_stage_drafts(state):
     stage,label,msg=draft({'status':state,'nom':'Jean'},None,'https://example.invalid')
     assert stage==state and label and 'Jean' in msg
-    if state=='invited':
+    if state in ('invited','referral_pending'):
         assert BROKER_URL in msg and '/offre-decouverte' not in msg
+    elif state=='deposit_ready':assert 'https://portal.bullwaves.com/login' in msg and '/offre-decouverte' not in msg
     else:assert '/offre-decouverte' in msg
     if state in ('deposit_pending','deposit_correction'):assert 'second' in msg or 'refais pas' in msg
 
@@ -106,3 +107,33 @@ def test_expired_unconfirmed_contact_still_warns_team(lab):
     assert s.context(tid)['summary']['sent_at'] is None
     with pytest.raises(TrialError,match='24 h'):s.prepare(tid,payload(s,tid),'bob')
     s.prepare(tid,payload(s,tid,override=True),'bob')
+
+
+@pytest.mark.parametrize('state', ['invited', 'referral_pending', 'deposit_ready'])
+def test_campaign_unicode_paragraphs_and_links_survive_preparation(lab,state):
+    from urllib.parse import urlsplit, parse_qs
+    _,tid=seed(lab)
+    c=lab.conn()
+    c.run("UPDATE broker_trials SET status=:s,first_name='Élodie' WHERE id=:id",s=state,id=tid)
+    c.close()
+    s=svc(lab);p=payload(s,tid)
+    message=p['message']
+    assert message.startswith('Hello Élodie 👋 Comment vas-tu ?\n\n')
+    assert len(message.split('\n\n'))==12
+    assert '\n' not in message.replace('\n\n','')
+    assert all(emoji in message for emoji in ('👋','🎉','🎁','🤝','😊','👉'))
+    assert 'L’équipe Bectanse Académie' not in message
+    assert len(message)<3000
+    prepared=s.prepare(tid,p,'alice')
+    for url in (prepared['url'],s.open(tid,prepared['id'],'alice')):
+        assert parse_qs(urlsplit(url).query)=={'text':[message]}
+        assert '%0A%0A' in url and '%F0%9F%91%8B' in url
+        assert '%25F0' not in url
+    assert s.context(tid)['summary']['sent_at'] is None
+
+
+def test_campaign_uses_full_explicit_first_name():
+    _,_,message=draft({'status':'referral_pending','first_name':'Jean Marc','nom':'Jean Marc Dupont'},None,'https://example.invalid')
+    assert message.startswith('Hello Jean Marc 👋')
+    _,_,message=draft({'status':'referral_pending','member_first_name':'Élodie','nom':'Élodie Dupont'},None,'https://example.invalid')
+    assert message.startswith('Hello Élodie 👋')

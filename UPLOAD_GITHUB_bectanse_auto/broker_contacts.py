@@ -34,13 +34,72 @@ def stage_for(t,f):
     return state
 
 
+# Keep each paragraph separated by a blank line through JSON and URL encoding.
+REGISTRATION_MESSAGE = """Hello {first_name} 👋 Comment vas-tu ?
+
+Ton inscription a bien été validée et ton compte est confirmé et rattaché.
+
+Bienvenue à la BECTANSE ACADÉMIE ! 🎉
+
+*Il ne te reste plus qu’à effectuer ton inscription pour créer ton compte de trading pour que nous puissions finaliser l’activation de ton accès.*
+
+👉 https://go.bullwaves.com/visit/?bta=35465&brand=bullwaves&afp=leris
+
+🎁 Il reste seulement *13 heures pour profiter d’un mois entier d’accès offert*, au lieu des *500 € d’abonnement habituels*.
+
+L’offre se termine ce *dimanche 6 décembre à 23 h 59*.
+
+Tu pourras profiter de nos signaux, de notre robot de trading automatique, de nos formations, de nos outils et de notre application privée, avec notre accompagnement. 🤝
+
+*L’abonnement est offert pendant un mois.*
+
+Ton dépôt concerne ton propre compte de trading : *il ne s’agit pas de frais d’abonnement*.
+
+Clique sur le lien pour effectuer ton inscription, puis réponds-nous ici une fois que c’est fait afin que nous puissions vérifier et finaliser ton accès.
+
+Si tu rencontres une difficulté pour le dépôt, écris-nous directement : on est là pour t’aider. Si tu le souhaites, on peut aussi organiser un appel 😊"""
+
+DEPOSIT_MESSAGE = """Hello {first_name} 👋 Comment vas-tu ?
+
+Ton inscription a bien été validée et ton compte est confirmé et rattaché à notre partenaire broker.
+
+Bienvenue à la BECTANSE ACADÉMIE ! 🎉
+
+*Il ne te reste plus qu’à effectuer ton premier dépôt sur ton compte de trading pour que nous puissions finaliser l’activation de ton accès.*
+
+🎁 Il reste seulement *24 heures pour profiter d’un mois entier d’accès offert*, au lieu des *500 € d’abonnement habituels*.
+
+L’offre se termine ce *dimanche 6 décembre inclus*.
+
+Tu pourras profiter de nos signaux, de notre robot de trading automatique, de nos formations, de nos outils et de notre application privée, avec notre accompagnement. 🤝
+
+*L’abonnement est offert pendant un mois.*
+
+Ton dépôt concerne ton propre compte de trading : *il ne s’agit pas de frais d’abonnement*.
+
+👉 Connecte-toi à ton espace chez le broker pour effectuer ton premier dépôt, puis réponds-nous ici une fois que c’est fait afin que nous puissions vérifier et finaliser ton accès.
+
+https://portal.bullwaves.com/login
+
+Si tu rencontres une difficulté pour le dépôt, écris-nous directement : on est là pour t’aider et répondre à tes questions. Si tu le souhaites, on peut aussi organiser un appel 😊"""
+
+
+def whatsapp_url(phone, message):
+    # Encode the complete Unicode string once, including blank lines and URL ampersands.
+    return 'https://wa.me/' + phone + '?text=' + quote(message, safe='', encoding='utf-8', errors='strict')
+
+
 def draft(t,f,origin):
     stage=stage_for(t,f)
+    if stage in ('invited', 'referral_pending', 'deposit_ready'):
+        first_name=(t.get('first_name') or t.get('member_first_name') or '').strip()
+        if not first_name:
+            first_name=((t.get('nom') or '').strip().split() or [''])[0]
+        template=DEPOSIT_MESSAGE if stage=='deposit_ready' else REGISTRATION_MESSAGE
+        label='Dépôt en attente' if stage=='deposit_ready' else 'Rattachement à vérifier'
+        return stage,label,template.format(first_name=first_name)
     texts={
-      'invited':('Inscription broker à terminer','Ton compte BCT est prêt. As-tu pu créer ton compte chez notre broker partenaire ? Utilise directement notre lien partenaire ci-dessous pour créer ton compte Bullwaves. Si tu es déjà inscrit, indique-nous les informations utilisées pour que nous retrouvions ton rattachement. Attends sa confirmation avant tout dépôt.'),
-      'referral_pending':('Rattachement en cours de contrôle','Nous vérifions le rattachement de ton compte broker. Nous te confirmerons la prochaine étape. Attends cette confirmation avant d’effectuer un dépôt.'),
       'referral_correction':('Informations du compte à préciser','Nous avons besoin d’une précision sur ton compte broker. Consulte le retour de l’équipe dans ton parcours BCT. N’effectue pas de dépôt avant confirmation du rattachement.'),
-      'deposit_ready':('Dépôt à effectuer','Ton rattachement est confirmé. Si tu souhaites poursuivre ton essai, tu peux effectuer un dépôt unique d’au moins 350 € chez le broker. Si tu as déjà déposé, ne refais pas de dépôt : demande sa vérification dans ton parcours BCT. L’équipe contrôle le dépôt avant d’activer l’accès. Le trading comporte un risque de perte du capital.'),
       'deposit_detected':('Dépôt détecté, contrôle manuel en attente','Un dépôt a été détecté dans le dashboard du broker. L’équipe doit encore vérifier le montant et la transaction avant d’activer ton accès. Ne fais pas de second dépôt. Tu peux demander le contrôle dans ton parcours BCT.'),
       'deposit_pending':('Dépôt déclaré, contrôle en attente','Ta demande de vérification du dépôt est enregistrée. L’équipe contrôle la transaction et le minimum de 350 € avant d’activer ton accès. Ne fais pas de second dépôt.'),
       'deposit_correction':('Dépôt à clarifier','L’équipe a besoin d’une précision pour vérifier ton dépôt. Consulte le retour dans ton parcours BCT. Ne refais pas de dépôt sans clarification avec nous.'),
@@ -58,7 +117,7 @@ def draft(t,f,origin):
 class ContactService:
     def __init__(self,get_conn,origin):self.get_conn,self.origin=get_conn,origin
     def trial(self,c,tid,lock=False):
-        t=row_dict(c,'SELECT t.*,m.nom,m.telephone AS member_phone FROM broker_trials t JOIN members m ON m.code=t.member_code WHERE t.id=:id'+(' FOR UPDATE OF t' if lock else ''),id=tid)
+        t=row_dict(c,'SELECT t.*,m.nom,m.first_name AS member_first_name,m.telephone AS member_phone FROM broker_trials t JOIN members m ON m.code=t.member_code WHERE t.id=:id'+(' FOR UPDATE OF t' if lock else ''),id=tid)
         if not t:raise TrialError('Dossier introuvable',404)
         f=row_dict(c,'SELECT * FROM broker_affiliation_cases WHERE trial_id=:id',id=tid)
         return t,f
@@ -92,7 +151,7 @@ class ContactService:
             if existing:
                 if existing['trial_id']!=tid or existing['actor']!=actor or existing['status']!='prepared' or utc(existing['expires_at'])<=datetime.now(timezone.utc):raise TrialError('Préparation déjà utilisée. Recharge la fiche.')
                 if existing['phone']!=phone or existing['message']!=message:raise TrialError('Cette préparation existe déjà avec un autre texte.')
-                return dict(id=cid,url='https://wa.me/'+phone+'?text='+quote(message,safe=''))
+                return dict(id=cid,url=whatsapp_url(phone,message))
             if t['version']!=data['version'] or stage_for(t,f)!=data['stage']:raise TrialError('L’étape du client a changé. Recharge le message avant de contacter le client.')
             if c.run("SELECT 1 FROM broker_trial_contacts WHERE trial_id=:id AND status='prepared' AND expires_at>NOW()",id=tid):raise TrialError('Un contact est déjà en préparation pour ce dossier. Consulte l’historique ; la réservation dure 15 minutes.')
             summary=self.summary(c,[tid])[tid]
@@ -100,7 +159,7 @@ class ContactService:
             if recent and not data['override']:raise TrialError('Un contact date de moins de 24 h. Confirme que ce nouveau message est nécessaire.')
             c.run('INSERT INTO broker_trial_contacts(id,trial_id,actor,stage,phone,message) VALUES(:id,:t,:a,:s,:p,:m)',id=cid,t=tid,a=actor,s=data['stage'],p=phone,m=message)
             c.run("INSERT INTO broker_trial_events(trial_id,actor,event,details) VALUES(:t,:a,'whatsapp_prepared',jsonb_build_object('contact_id',CAST(:id AS TEXT),'stage',CAST(:s AS TEXT)))",t=tid,a=actor,id=cid,s=data['stage'])
-        return dict(id=cid,url='https://wa.me/'+phone+'?text='+quote(message,safe=''))
+        return dict(id=cid,url=whatsapp_url(phone,message))
     def open(self,tid,cid,actor):
         c=self.get_conn()
         try:
@@ -109,7 +168,7 @@ class ContactService:
             if not item or item['actor']!=actor:raise TrialError('Cette préparation appartient à une autre personne.',403)
             if item['status']!='prepared' or utc(item['expires_at'])<=datetime.now(timezone.utc):raise TrialError('Préparation expirée ou clôturée. Prépare un nouveau message.')
             if stage_for(t,f)!=item['stage']:raise TrialError('L’étape a changé. Annule cette préparation et recharge le message.')
-            return 'https://wa.me/'+item['phone']+'?text='+quote(item['message'],safe='')
+            return whatsapp_url(item['phone'],item['message'])
         finally:c.close()
     def finish(self,tid,cid,status,actor):
         if status not in ('sent','cancelled'):raise TrialError('Action invalide',400)
