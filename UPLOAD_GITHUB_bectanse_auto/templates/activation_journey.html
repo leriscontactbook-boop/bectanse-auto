@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/activation-journey.css') }}?v=20261015-brokers">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/activation-journey.css') }}?v=20261206-bullwaves">
 <link rel="stylesheet" href="/static/css/lifestyle-background.css?v=1">
 <link rel="stylesheet" href="/static/css/academy-universe.css?v=20261011-5">
 <link rel="stylesheet" href="/static/css/academy-pages.css?v=20261011-5">
@@ -111,7 +111,7 @@
             </div>
             <div class="aj-live-demo broker-demo" aria-label="Simulation du formulaire d'inscription">
               <div class="demo-browser"><i></i><i></i><i></i><span>Ouverture sécurisée</span></div>
-              <div class="demo-logo">PU <b>PRIME</b></div>
+              <div class="demo-logo">Bull<b>waves</b></div>
               <div class="demo-title">Créer un compte réel</div>
               <div class="demo-field"><span>Adresse e-mail</span><b>{{ state.email or 'votre@email.com' }}</b></div>
               <div class="demo-field"><span>Pays de résidence</span><b>À sélectionner</b></div>
@@ -143,7 +143,7 @@
         </section>
 
         <section class="aj-stage{% if steps.trading.completed %} done{% elif steps.trading.current %} current{% elif steps.trading.locked %} locked{% endif %}" id="trading" data-step="trading">
-          <header class="aj-stage-head"><span class="aj-stage-number">03</span><div><small>Espace PU PRIME</small><h2>Ouvre ton compte MetaTrader</h2></div><span class="aj-stage-status">{% if steps.trading.completed %}Terminé{% elif steps.trading.locked %}Verrouillé{% else %}À faire{% endif %}</span></header>
+          <header class="aj-stage-head"><span class="aj-stage-number">03</span><div><small>Espace Bullwaves</small><h2>Ouvre ton compte MetaTrader</h2></div><span class="aj-stage-status">{% if steps.trading.completed %}Terminé{% elif steps.trading.locked %}Verrouillé{% else %}À faire{% endif %}</span></header>
           <div class="aj-stage-body">
             {% if steps.trading.locked %}<div class="aj-lock-message">{{ icon('lock') }} Cette étape s’ouvre automatiquement après la validation de l’équipe</div>
             {% elif steps.trading.completed %}<div class="aj-success">{{ icon('check') }} Compte {{ state.platform }} prêt et informations reçues</div>
@@ -189,7 +189,7 @@
                 <div class="aj-form-grid">
                   <label><span>Plateforme</span><select id="mtPlatform"><option value="MT4" {% if state.platform == 'MT4' %}selected{% endif %}>MetaTrader 4</option><option value="MT5" {% if state.platform != 'MT4' %}selected{% endif %}>MetaTrader 5</option></select></label>
                   <label><span>Login MT</span><input id="mtLogin" inputmode="numeric" autocomplete="off" placeholder="Ex : 8484775595"></label>
-                  <label><span>Courtier</span><select id="mtBroker">{% for broker in mt_brokers %}<option value="{{ broker.name }}" {% if broker.name == "PU Prime" %}selected{% endif %}>{{ broker.name }}</option>{% endfor %}<option value="__other__">Autre courtier</option></select></label>
+                  <label><span>Courtier</span><select id="mtBroker">{% for broker in mt_brokers %}<option value="{{ broker.name }}" {% if broker.name == "BullWaves" %}selected{% endif %}>{{ broker.name }}</option>{% endfor %}</select></label>
                   <label><span>Serveur MT</span><select id="mtServer" aria-describedby="mtServerHelp"><option value="">Sélectionne le serveur reçu par e-mail</option>{% for server in mt_servers[state.platform] %}<option value="{{ server }}">{{ server }}</option>{% endfor %}<option value="__other__">Autre serveur — saisir le nom exact</option></select><input id="mtServerCustom" type="text" maxlength="120" autocomplete="off" placeholder="Nom exact indiqué dans MetaTrader" aria-label="Nom exact du serveur" hidden><small class="aj-field-help" id="mtServerHelp">Choisis ton serveur ou saisis celui indiqué dans MetaTrader ou par ton courtier. La connexion sera vérifiée séparément.</small></label>
                   <label><span>Mot de passe MT</span><div class="aj-password"><input id="mtPassword" type="password" autocomplete="new-password" placeholder="Mot de passe de connexion"><button type="button" data-toggle-password aria-label="Afficher ou masquer">{{ icon('eye') }}</button></div></label>
                 </div>
@@ -244,7 +244,7 @@
   <div class="aj-toast" id="journeyToast" role="status" aria-live="polite"></div>
   <script>window.BECTANSE_PUSH_ELIGIBLE=true;window.BECTANSE_PUSH_GUIDED=true;window.BECTANSE_ACTIVATION_STATE={{ state|tojson }};window.BECTANSE_MT_SERVERS={{ mt_servers|tojson }};window.BECTANSE_MT_BROKERS={{ mt_brokers|tojson }};</script>
   <script src="/static/push.js?v=20260906-2"></script>
-  <script src="{{ url_for('static', filename='activation-journey.js') }}?v=20261015-brokers"></script>
+  <script src="{{ url_for('static', filename='activation-journey.js') }}?v=20261206-bullwaves"></script>
   {% include "_mobile_nav.html" %}
 <script src="/static/js/academy-product.js?v=20261011-viewport2" defer></script>
 </body>

@@ -17,31 +17,11 @@ from trading_journal.brokers import build_broker_catalog, _valid_server
 from flask import abort, jsonify, redirect, render_template, request, session, url_for
 
 
-BROKER_URL = "https://puvip.co/la-partners/fr/BectanseAcademie042026"
+BROKER_URL = "https://go.bullwaves.com/visit/?bta=35465&brand=bullwaves&afp=leris"
 SUPPORT_URL = "https://wa.me/15056497950"
 
-# Noms actuellement publiés par PU Prime pour ses applications MetaTrader.
-# Les espaces font partie du nom du serveur et doivent donc être conservés.
-PU_PRIME_SERVERS = {
-    "MT4": (
-        "PUPrime-Live",
-        "PUPrime-Live 2",
-        "PUPrime-Live 3",
-        "PUPrime-Live 4",
-        "PUPrime-Live 5",
-        "PUPrime-Demo",
-    ),
-    "MT5": (
-        "PUPrime-Live",
-        "PUPrime-Live2",
-        "PUPrime-Live4",
-        "PUPrime-Live 4",
-        "PUPrime-Live 5",
-        "PUPrime-Live 6",
-        "PUPrime-Live 7",
-        "PUPrime-Demo",
-    ),
-}
+# Exact live server already verified on the application's MT5 connections.
+BULLWAVES_SERVERS = {"MT4": (), "MT5": ("BullWaves-LIVE",)}
 
 STEP_DEFINITIONS = (
     ("broker", "Créer le compte de trading"),
@@ -336,8 +316,8 @@ def register_activation_journey(
             state=preview_state,
             broker_url=BROKER_URL,
             support_url=SUPPORT_URL,
-            mt_servers=PU_PRIME_SERVERS,
-            mt_brokers=build_broker_catalog(),
+            mt_servers=BULLWAVES_SERVERS,
+            mt_brokers=[item for item in build_broker_catalog() if item["name"] == "BullWaves"],
             demo_mode=False,
             preview_mode=True,
         )
@@ -361,8 +341,8 @@ def register_activation_journey(
             state=state,
             broker_url=BROKER_URL,
             support_url=SUPPORT_URL,
-            mt_servers=PU_PRIME_SERVERS,
-            mt_brokers=build_broker_catalog(),
+            mt_servers=BULLWAVES_SERVERS,
+            mt_brokers=[item for item in build_broker_catalog() if item["name"] == "BullWaves"],
             demo_mode=False,
         )
 

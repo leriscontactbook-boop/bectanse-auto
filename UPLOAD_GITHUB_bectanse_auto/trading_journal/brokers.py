@@ -17,7 +17,6 @@ POPULAR_BROKERS = (
     "BullWaves",
     "Exness",
     "FXS",
-    "PU Prime",
     "Vantage",
     "VT Markets",
 )
@@ -29,6 +28,7 @@ _BROKER_IDENTITIES = {
     "exness": ("exness",),
     "fxs": ("fxs",),
     "puprime": ("puprime", "pumarkets", "pultd"),
+    "payprime": ("payprime",),
     "vantage": ("vantage", "vantageinternational", "vantagemarkets"),
     "vtmarkets": ("vtmarkets",),
 }
@@ -44,14 +44,6 @@ VERIFIED_SERVERS = {
     # catalog once verified, or via the exact server field supplied by MT5.
     "BullWaves": {"BullWaves-LIVE"},
     "Exness": {"Exness-MT5Real32", "Exness-MT5Real34"},
-    "PU Prime": {
-        "PUPrime-Demo",
-        "PUPrime-Live",
-        "PUPrime-Live 4",
-        "PUPrime-Live 5",
-        "PUPrime-Live 6",
-        "PUPrime-Live2",
-    },
     "VT Markets": {"VTMarkets-Demo", "VTMarkets-Live"},
 }
 
@@ -169,4 +161,7 @@ def build_broker_catalog(database_rows=()) -> list[dict]:
             "manual_server_allowed": True,
         }
         for broker, servers in sorted(merged.items(), key=lambda row: row[0].casefold())
+        # Do not republish a retired broker from stored accounts or configuration.
+        if broker_identity(broker) not in {"puprime", "payprime"}
+        and not any(broker_identity(server) in {"puprime", "payprime"} for server in servers)
     ]

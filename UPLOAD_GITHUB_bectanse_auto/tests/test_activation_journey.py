@@ -207,5 +207,35 @@ def test_local_preview_is_available_without_member_data():
     assert "Crée ton accès de trading" in page
     assert "Installe Bectanse" in page
     assert '<select id="mtServer"' in page
-    assert "PUPrime-Live 7" in page
+    assert "BullWaves-LIVE" in page
+    assert "go.bullwaves.com/visit/?bta=35465" in page
+    assert "puprime" not in page.lower()
+    assert "pu prime" not in page.lower()
+    assert "puvip" not in page.lower()
     assert "Créer mon compte de trading" in page
+    for stage in ("broker", "verification", "trading", "credentials", "installation", "notifications", "complete"):
+        rendered = web.test_client().get("/preview-demarrage?stage=" + stage)
+        assert rendered.status_code == 200
+        html = rendered.get_data(as_text=True).lower()
+        assert "bta=35465" in html
+        assert all(old not in html for old in ("pu prime", "puprime", "puvip", "payprime"))
+
+
+def test_retired_broker_never_returns_through_catalog_configuration(monkeypatch):
+    from trading_journal.brokers import build_broker_catalog
+    monkeypatch.setenv("MT5_BROKER_CATALOG_JSON", '{"PU Prime":["PUPrime-Live"],"Legacy":["PUPrime-Live 7"],"PayPrime":["PayPrime-Live"]}')
+    catalog = build_broker_catalog([("PU Prime Ltd", "PUPrime-Live"), ("BullWaves", "BullWaves-LIVE")])
+    payload = str(catalog).lower()
+    assert "puprime" not in payload
+    assert "pu prime" not in payload
+    assert "payprime" not in payload
+    assert "bullwaves-live" in payload
+
+
+def test_public_templates_and_activation_script_have_no_retired_affiliation():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    for name in ("templates/activation_journey.html", "templates/inscription.html", "templates/calculateur.html", "static/activation-journey.js"):
+        content = (root / name).read_text().lower()
+        for legacy in ("pu prime", "puprime", "payprime", "puvip.co"):
+            assert legacy not in content, (name, legacy)

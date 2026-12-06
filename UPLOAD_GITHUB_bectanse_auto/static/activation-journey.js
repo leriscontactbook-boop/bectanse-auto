@@ -160,8 +160,8 @@
     const select = document.getElementById("mtServer");
     if (!select) return;
     const previous = select.value;
-    const broker = document.getElementById("mtBroker")?.value || "PU Prime";
-    const servers = broker === "PU Prime" ? mtServers[platform] || [] : platform === "MT5" ? (mtBrokers.find((item) => item.name === broker)?.servers || []) : [];
+    const broker = document.getElementById("mtBroker")?.value || "BullWaves";
+    const servers = broker === "BullWaves" ? mtServers[platform] || [] : platform === "MT5" ? (mtBrokers.find((item) => item.name === broker)?.servers || []) : [];
     select.innerHTML = "";
     const placeholder = document.createElement("option");
     placeholder.value = "";

@@ -6965,10 +6965,10 @@ def inscription():
     telephone = str(data.get("telephone", "")).strip()[:50]
     telegram  = str(data.get("telegram", "")).strip()[:100]
     plateforme= str(data.get("plateforme", "MT4"))[:20]
-    serveur   = str(data.get("serveur", "PUPrime-Live"))[:120]
+    serveur   = str(data.get("serveur", ""))[:120]
     mt_login  = str(data.get("mt_login", "")).strip()[:80]
     mt_pass   = str(data.get("mt_password", "")).strip()[:200]
-    if not all([prenom, nom_fam, capital, email, telephone, mt_login, mt_pass]):
+    if not all([prenom, nom_fam, capital, email, telephone, serveur, mt_login, mt_pass]):
         return jsonify({"ok": False, "error": "Tous les champs sont obligatoires."}), 400
     from campaign_signup import valid_email, SignupError, transaction as signup_transaction
     try:
