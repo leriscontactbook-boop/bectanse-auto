@@ -85,8 +85,9 @@ Si tu rencontres une difficulté pour le dépôt, écris-nous directement : on e
 
 
 def whatsapp_url(phone, message):
-    # Encode the complete Unicode string once, including blank lines and URL ampersands.
-    return 'https://wa.me/' + phone + '?text=' + quote(message, safe='', encoding='utf-8', errors='strict')
+    # Open Web directly: the wa.me redirect can replace supplementary Unicode emojis.
+    # Encode the complete string once, including blank lines and URL ampersands.
+    return 'https://web.whatsapp.com/send?phone=' + phone + '&text=' + quote(message, safe='', encoding='utf-8', errors='strict')
 
 
 def draft(t,f,origin):

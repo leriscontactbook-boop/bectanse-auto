@@ -128,7 +128,9 @@ def test_campaign_unicode_paragraphs_and_links_survive_preparation(lab,state):
     assert 'dimanche 6 décembre' not in message and '13 heures' not in message and '24 heures' not in message
     prepared=s.prepare(tid,p,'alice')
     for url in (prepared['url'],s.open(tid,prepared['id'],'alice')):
-        assert parse_qs(urlsplit(url).query)=={'text':[message]}
+        assert urlsplit(url).netloc=='web.whatsapp.com'
+        assert urlsplit(url).path=='/send'
+        assert parse_qs(urlsplit(url).query)=={'phone':['33612345678'],'text':[message]}
         assert '%0A%0A' in url and '%F0%9F%91%8B' in url
         assert '%25F0' not in url
     assert s.context(tid)['summary']['sent_at'] is None
