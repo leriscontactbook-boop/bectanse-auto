@@ -86,3 +86,33 @@ Le worker observe toutes les inscriptions du broker configuré (Bullwaves), y co
 Les événements sont dédupliqués par Trader ID, type et compteur de dépôt. Le compteur mémorisé ne diminue pas. Une réservation SQL est validée avant l'appel Telegram (sans parse_mode ni retry réseau). Un timeout ou un crash après réservation n'est pas rejoué automatiquement : l'état incertain/sending reste visible dans Assistance FX pour contrôle humain. Cette stratégie évite les doublons mais ne promet pas une livraison exactement une fois en cas de panne réseau. Les erreurs Telegram explicites sont conservées sans renvoi aveugle. Le canal équipe est celui déjà configuré pour les essais privés.
 
 La vue Essais privés inclut les observations API, date de lecture et devise disponible, et place les dépôts détectés non encore validés dans À traiter. Les notifications habituelles des essais comportent désormais le nom et le code BCT.
+
+## Telegram FX : commissions enregistrées (6 décembre 2026)
+
+La documentation authentifiée `/acces-api` confirme la route en lecture seule
+`GET /api/v1/commissions`. Sa réponse a été vérifiée depuis Railway : `rows`,
+`total`, et pour chaque ligne `id`, `broker`, `trader`, `type`, `date`, `month`,
+`amount`, `isNew`. Il n’existe pas de champ de validation ni de devise dans cette
+réponse. Le relevé Commissions affiche la part de l’affilié ; le versement est
+suivi séparément dans Mes paiements. Ni `qualified`, ni `status=active`, ni un
+dépôt, ni `isNew` ne servent à déduire une commission validée.
+
+L’alerte s’intitule donc « Nouvelle commission enregistrée » : une ligne positive
+présente dans ce relevé, sans prétendre que son paiement est effectué. Le montant
+est repris sans conversion et signale que l’API ne fournit pas la devise.
+
+Le worker lit toutes les pages, avec le broker configuré, toutes les deux minutes.
+Une première photographie complète crée une référence silencieuse indépendante
+des alertes d’inscriptions/dépôts. Les anciens identifiants positifs sont mémorisés
+sans notification. Une ligne ancienne ajoutée tardivement est également ignorée
+si sa date précède cette référence. Une ligne auparavant nulle devenant positive
+peut déclencher une alerte. Les valeurs nulles, négatives, les photos incomplètes
+et les réponses malformées ne déclenchent pas de commission positive.
+
+La clé unique est le broker et l’identifiant de commission, jamais le trader seul
+(un trader peut avoir plusieurs commissions). Les variations du montant, les
+relectures, suppressions temporaires et redémarrages ne renvoient pas la même
+commission. Le transport Telegram existant réserve durablement chaque événement
+avant envoi ; un résultat incertain n’est pas rejoué automatiquement. Les erreurs
+de lecture et délais de reprise sont stockés dans `broker_fx_commission_state`.
+Les tests utilisent une base locale isolée et un transport Telegram simulé.

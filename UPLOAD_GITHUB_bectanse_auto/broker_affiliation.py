@@ -74,7 +74,7 @@ class FXClient:
         self.opener = build_opener(NoRedirect())
 
     def get(self, route, **params):
-        if route not in ('me', 'registrations'):
+        if route not in ('me', 'registrations', 'commissions'):
             raise ProviderError('route_not_allowed')
         if not self.key or '\n' in self.key or '\r' in self.key:
             raise ProviderError('key_missing')
@@ -510,14 +510,22 @@ def start_observer(service, logger):
         while not stop.wait(120):
             try:
                 service.sync()
-                from broker_fx_notifications import dispatch as dispatch_notifications
-                dispatch_notifications(service.get_conn,service.trial_service.telegram_chat_id if service.trial_service else None)
                 service.dispatch()
             except TrialError as exc:
                 if exc.status not in (409,429):
                     logger.warning('FX observation unavailable: %s',str(exc))
             except Exception:
                 logger.error('FX observation interrupted; manual processing remains available')
+            try:
+                from broker_fx_commissions import sync as sync_commissions
+                sync_commissions(service)
+            except Exception:
+                logger.error('FX commission observation interrupted; no incomplete snapshot notified')
+            try:
+                from broker_fx_notifications import dispatch as dispatch_notifications
+                dispatch_notifications(service.get_conn,service.trial_service.telegram_chat_id if service.trial_service else None)
+            except Exception:
+                logger.error('FX Telegram dispatch interrupted; uncertain sends are not replayed')
     thread=threading.Thread(target=run,name='fx-affiliation-worker',daemon=True)
     thread.start()
     return stop

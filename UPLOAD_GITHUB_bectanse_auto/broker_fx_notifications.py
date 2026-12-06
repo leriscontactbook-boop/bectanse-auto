@@ -13,6 +13,8 @@ DDL=(
 
 def ensure_schema(c):
     for sql in DDL:c.run(sql)
+    from broker_fx_commissions import ensure_schema as ensure_commissions
+    ensure_commissions(c)
 
 
 def observe(c,rows):
@@ -42,6 +44,14 @@ def observe(c,rows):
 
 
 def message(job):
+    if job['kind']=='commission':
+        d=job['details']
+        return ('Nouvelle commission enregistrée — FX affiliation\n\n'
+            +'Client : '+job['name']+'\nCompte broker : '+job['trader_id']
+            +'\nMontant de votre part : '+d['amount']+' (devise non fournie par l’API)'
+            +'\nType : '+d['type']+'\nDate FX : '+d['date']
+            +'\nRéférence : '+d['commission_id']
+            +'\n\nCommission présente dans le relevé FX. Son versement est distinct.')
     d=job['details'];text=('Nouvelle inscription — FX affiliation' if job['kind']=='registration' else 'Nouveau dépôt détecté — FX affiliation')
     text+='\nNom et prénom : '+job['name']+'\nCompte broker : '+job['trader_id']
     if job['kind']=='deposit':
