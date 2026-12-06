@@ -295,6 +295,12 @@ class AffiliationService:
                     c.run("UPDATE broker_affiliation_mail SET retry_at=NOW()+INTERVAL '2 minutes' WHERE id=:id",id=job['id']);continue
                 invalid=(not m or not eligibility(m) or t['status']!='deposit_ready' or t['deposit_requested_at'] or not f or f['verdict'] not in ('deposit_waiting','deposit_review','deposit_observed'))
                 if job['kind']!='confirmation':
+                    # This finite campaign replaces generic deposit reminders for its audience.
+                    if c.run("SELECT to_regclass('deposit_week_audience')")[0][0] and c.run('''SELECT 1
+                        FROM deposit_week_audience a JOIN deposit_week_campaign w ON w.campaign=a.campaign
+                        WHERE a.trial_id=:tid AND w.enabled AND w.expires_at>NOW()''',tid=t['id']):
+                        c.run("UPDATE broker_affiliation_mail SET status='skipped',last_error='replaced_by_final_week_campaign' WHERE id=:id",id=job['id'])
+                        continue
                     # Respect manual outreach in progress or confirmed in the last 24h.
                     hold=c.run("""SELECT max(CASE WHEN status='sent' THEN sent_at+INTERVAL '24 hours' ELSE expires_at END)
                         FROM broker_trial_contacts WHERE trial_id=:id AND
@@ -459,7 +465,7 @@ def send_fx_email(email,name,subject,body,tag):
     try:
         with urlopen(req,timeout=10) as response:
             data=json.loads(response.read(100000))
-        return {'ok':bool(data.get('messageId'))}
+        return {'ok':bool(data.get('messageId')), 'message_id':str(data.get('messageId') or '')[:250]}
     except HTTPError as exc:
         if exc.code==429:
             try:delay=max(120,min(86400,int(exc.headers.get('Retry-After','120'))))

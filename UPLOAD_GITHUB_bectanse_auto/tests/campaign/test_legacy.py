@@ -76,7 +76,7 @@ try:
 
 
  rt=mod.campaign_signup_runtime
- data={'prenom':'QA','nom':'Legacy','capital':'500','email':'qa-legacy@example.invalid','telephone':'0612345678','phone_country':'FR','mt_login':'123456','mt_password':'qa-dummy'}
+ data={'prenom':'QA','nom':'Legacy','capital':'500','email':'qa-legacy@example.invalid','telephone':'0612345678','phone_country':'FR','serveur':'QA-Test-Server','mt_login':'123456','mt_password':'qa-dummy'}
  r=client.post('/inscription',json={**data,'email':'a@@b.com'},base_url=origin,headers=headers);check('legacy_invalid_email',r.status_code==400)
  r=client.post('/inscription',json=data,base_url=origin,headers=headers);check('legacy_signup_queued',r.status_code==200 and r.json['ok'])
  first=json.loads(mod._decrypt_value(c.run("SELECT payload FROM campaign_mail_outbox WHERE kind='member_verification' ORDER BY id DESC LIMIT 1")[0][0]))[2]
