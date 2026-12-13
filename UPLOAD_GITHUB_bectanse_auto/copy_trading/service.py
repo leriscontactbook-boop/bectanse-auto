@@ -138,7 +138,11 @@ class CopyConfigurationService:
     def accept_nonce(self, nonce):
         conn = self.get_conn()
         try:
-            conn.run("DELETE FROM copy_worker_nonces WHERE created_at < NOW() - INTERVAL '10 minutes'")
+            conn.run("""WITH expired AS (
+                SELECT nonce FROM copy_worker_nonces
+                WHERE created_at < NOW() - INTERVAL '10 minutes'
+                ORDER BY created_at LIMIT 1000 FOR UPDATE SKIP LOCKED
+            ) DELETE FROM copy_worker_nonces n USING expired e WHERE n.nonce=e.nonce""")
             return bool(conn.run("""INSERT INTO copy_worker_nonces(nonce) VALUES (:nonce)
                 ON CONFLICT DO NOTHING RETURNING nonce""", nonce=nonce))
         finally:
