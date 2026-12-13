@@ -85,11 +85,16 @@ def journal_connection(conn, code, account, payload):
     return {'mode':mode.get(str(native_mode).upper()), 'observed_at':observed.isoformat()}
 
 
-def status(conn,code,*,reset_objective_latch=True):
-    result=dict(state='REGISTERED',message=MESSAGES['CONFIGURATION_REQUIRED'],
+def registered_status():
+    """Public status for an unconfigured member; no execution authority."""
+    return dict(state='REGISTERED',message=MESSAGES['CONFIGURATION_REQUIRED'],
                 execution_enabled=False,can_activate=False,can_resume=False,
                 activation_confirmed=False, copy_requested=False,
                 connected=False,account_mode=None,connection_source=None,reason='CONFIGURATION_REQUIRED')
+
+
+def status(conn,code,*,reset_objective_latch=True):
+    result=registered_status()
     try:a,v,p,_=current(conn,code)
     except ValueError:return result
     result.update(account_id=a,version=v)

@@ -71,7 +71,7 @@ class AdminCopyService:
                 LEFT JOIN LATERAL (SELECT payload,received_at FROM copy_demo_runtime
                   WHERE member_code=m.code AND account_id=c.account_id ORDER BY received_at DESC LIMIT 1) r ON TRUE
                 LEFT JOIN copy_admin_controls k ON k.member_code=m.code
-                ORDER BY c.created_at DESC LIMIT 500""")
+                ORDER BY c.created_at DESC, m.code""")
             followers = []
             for code, name, email, version, status, payload, login, server, report, received, reviewed, decision, membership_data, statistics_data in rows:
                 payload = decoded(payload)
@@ -89,21 +89,30 @@ class AdminCopyService:
                 account_visibility(followers[-1], decoded(membership_data))
                 from .admin_statistics import financials
                 followers[-1]['statistics']=financials(decoded(statistics_data))
-            legacy = conn.run("""SELECT code,nom,email,params,historique,jsonb_build_object('actif',to_jsonb(m)->'actif','access_level',to_jsonb(m)->'access_level','billing_status',to_jsonb(m)->'billing_status','billing_current_period_end',to_jsonb(m)->'billing_current_period_end','date_fin',to_jsonb(m)->'date_fin','admin_suspended',to_jsonb(m)->'admin_suspended','manual_access_until',to_jsonb(m)->'manual_access_until','broker_trial_id',to_jsonb(m)->'broker_trial_id','broker_trial_status',to_jsonb(m)->'broker_trial_status','broker_trial_approved_at',to_jsonb(m)->'broker_trial_approved_at','broker_trial_until',to_jsonb(m)->'broker_trial_until') FROM members m
+            legacy = conn.run("""SELECT m.code,m.nom,m.email,m.params,m.historique,jsonb_build_object('actif',to_jsonb(m)->'actif','access_level',to_jsonb(m)->'access_level','billing_status',to_jsonb(m)->'billing_status','billing_current_period_end',to_jsonb(m)->'billing_current_period_end','date_fin',to_jsonb(m)->'date_fin','admin_suspended',to_jsonb(m)->'admin_suspended','manual_access_until',to_jsonb(m)->'manual_access_until','broker_trial_id',to_jsonb(m)->'broker_trial_id','broker_trial_status',to_jsonb(m)->'broker_trial_status','broker_trial_approved_at',to_jsonb(m)->'broker_trial_approved_at','broker_trial_until',to_jsonb(m)->'broker_trial_until'),a.id,a.login_masked,a.server FROM members m
+                LEFT JOIN LATERAL (SELECT id,login_masked,server FROM trading_accounts
+                    WHERE user_id=m.code ORDER BY id DESC LIMIT 1) a ON TRUE
                 WHERE NOT EXISTS(SELECT 1 FROM copy_configurations c WHERE c.member_code=m.code)
-                AND historique IS NOT NULL AND historique NOT IN ('','[]') ORDER BY code LIMIT 500""")
-            for code,name,email,params,history,membership_data in legacy:
-                if len(followers)>=500: break
+                ORDER BY m.code""")
+            for code,name,email,params,history,membership_data,account_id,saved_login,saved_server in legacy:
+                # Registration is enough to appear. Missing or malformed legacy
+                # settings must never hide an Academy member.
                 try:
-                    history=decoded(history); params=decoded(params) if params else {}
-                    pending=isinstance(history,list) and any(isinstance(h,dict) and h.get('statut')=='en_attente' for h in history)
+                    history=decoded(history) if history else []
                 except (ValueError,TypeError):
-                    continue
-                if not pending: continue
-                login=str(params.get('mt_login',''))
+                    history=[]
+                try:
+                    params=decoded(params) if params else {}
+                except (ValueError,TypeError):
+                    params={}
+                if not isinstance(params,dict): params={}
+                pending=isinstance(history,list) and any(isinstance(h,dict) and h.get('statut')=='en_attente' for h in history)
+                login=str(params.get('mt_login') or '')
                 followers.append(dict(code=code,name=name or code,email=email or '',version=None,
-                    validation='LEGACY_REQUEST',requested=True,account='***'+login[-4:] if login else 'À renseigner',
-                    server=str(params.get('mt_server','')),decision='PENDING',online=False,last_seen=None,
+                    validation='LEGACY_REQUEST' if pending else 'REGISTERED',requested=pending,
+                    account=saved_login or ('***'+login[-4:] if login else 'Non renseigné'),
+                    account_id=account_id,server=saved_server or str(params.get('mt_server') or ''),
+                    decision='PENDING',online=False,last_seen=None,
                     report_current=False,open_positions=None,errors=[],positions=[],
                     settings={k:params[k] for k in ('lots','mode_risque','lot_symboles') if k in params}))
                 account_visibility(followers[-1], decoded(membership_data))
@@ -113,9 +122,10 @@ class AdminCopyService:
             from .real_preparation import public_observation
             real_cache={(code,account,version):payload for code,account,version,payload in
                         conn.run('SELECT member_code,account_id,version,payload FROM copy_real_observations')}
-            from .client_status import status as client_status
+            from .client_status import status as client_status, registered_status
             for follower in followers:
-                follower['onboarding']=client_status(conn,follower['code'])
+                follower['onboarding']=(client_status(conn,follower['code'])
+                    if follower['version'] is not None else registered_status())
                 follower['preparation']=by_member.get(follower['code'])
                 control=follower['onboarding'].get('control',{})
                 follower['settings_received']=(control.get('version')==follower.get('version')
@@ -134,7 +144,7 @@ class AdminCopyService:
             add_history(conn,followers)
             return dict(master=master_row,settings_defaults=DEFAULTS,
                         followers=followers,events=[dict(action=a,target=t,actor=u,at=d.isoformat()) for a,t,u,d in events],
-                        execution_mode='DEMO_ONLY',limit=500)
+                        execution_mode='DEMO_ONLY',total=len(followers),limit=None)
         finally:
             conn.close()
 
