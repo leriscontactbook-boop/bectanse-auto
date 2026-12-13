@@ -15,6 +15,7 @@ import time
 URL = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json'
 TTL_SECONDS = 300
 REFRESH_INTERVAL_SECONDS = 60
+SHARED_RELOAD_SECONDS = 5
 MAX_ROWS = 5000
 STORE = Path(os.environ.get('COPY_NEWS_CALENDAR_STORE', '/app/persistent/news-calendar-v1.json'))
 _lock = threading.Lock()
@@ -23,6 +24,7 @@ _refreshing = False
 _attempted = 0.0
 _last_error = None
 _next_retry_at = 0.0
+_load_attempted = 0.0
 
 
 def parse(rows):
@@ -139,11 +141,21 @@ def _refresh():
 
 
 def current(now=None):
-    global _refreshing, _attempted
+    global _refreshing, _attempted, _load_attempted, _last_error
     now = time.time() if now is None else now
     with _lock:
-        if _cache is None:
-            _load()
+        # Another web worker or the VPS relay may have refreshed the shared
+        # calendar while this process's provider request failed. Recover from
+        # that snapshot without extending its original freshness deadline.
+        stale = not _cache or not 0 <= now - _cache['observed_at'] <= TTL_SECONDS
+        if stale and (not _load_attempted or now - _load_attempted >= SHARED_RELOAD_SECONDS):
+            _load_attempted = now
+            try:
+                _load()
+            except Exception as error:
+                # A shared-store outage must keep entries blocked, not abort
+                # the worker poll or hammer the database on every request.
+                _last_error = type(error).__name__
         if not _refreshing and now >= _next_retry_at and now - _attempted >= REFRESH_INTERVAL_SECONDS:
             _attempted = now
             _refreshing = True
