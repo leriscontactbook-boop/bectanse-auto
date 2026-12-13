@@ -137,6 +137,17 @@ def register_copy_routes(app, service, login_required):
             return response
         finally:conn.close()
 
+    @app.post('/internal/copy/real/target-followup')
+    @real_worker_guard
+    def real_target_followup(worker, data):
+        from .target_followup import handle
+        conn=service.get_conn()
+        try:
+            response=jsonify(ok=True,result=handle(conn,worker,data))
+            response.headers['Cache-Control']='no-store'
+            return response
+        finally:conn.close()
+
     @app.post('/internal/copy/real/news-calendar/publish')
     @real_worker_guard
     def real_news_calendar_publish(worker, data):
