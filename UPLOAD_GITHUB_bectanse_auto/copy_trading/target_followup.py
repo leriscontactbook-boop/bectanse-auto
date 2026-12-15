@@ -3,6 +3,7 @@ import time
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from .service import decoded
+from .demo_policy import SafetyError
 from .real_control import state, eligibility, current
 
 TARGETS = ((42, 'BCT-VJDLMFDA'), (18, 'BCT-X26LUHM0'))
@@ -49,7 +50,7 @@ def snapshot(conn, since):
                 try:
                     eligibility(conn, member, management=management, reset_objective_latch=False)
                     gates[name] = {'allowed': True}
-                except ValueError as exc:
+                except (ValueError, SafetyError) as exc:
                     gates[name] = {'allowed': False, 'reason': str(exc)}
             observation = conn.run('SELECT payload,received_at FROM copy_real_observations WHERE member_code=:m AND account_id=:a AND version=:v', m=member,a=account,v=control['version'])
             obs = decoded(observation[0][0]) if observation else {}
@@ -89,7 +90,7 @@ def wake_stale(conn, worker):
                 conn.run('ROLLBACK');continue
             # Existing protections, account identity and membership still decide admission.
             try: eligibility(conn,member,require_release=False,reset_objective_latch=False)
-            except ValueError as exc:
+            except (ValueError, SafetyError) as exc:
                 if str(exc) not in {'CONNECTION_EVIDENCE_REQUIRED','CONNECTION_EVIDENCE_STALE_OR_CHANGED','OBJECTIVE_FINANCIAL_EVIDENCE_REQUIRED','TERMINAL_EXECUTION_NOT_READY'}:
                     conn.run('ROLLBACK');continue
             updated=conn.run("""UPDATE copy_preparation_jobs j SET due_at=NOW(),updated_at=NOW()

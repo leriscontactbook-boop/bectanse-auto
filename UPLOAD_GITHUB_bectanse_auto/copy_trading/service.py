@@ -6,6 +6,7 @@ import secrets
 from datetime import datetime
 
 from .settings import validate
+from .nonce_maintenance import NonceMaintenance
 
 
 def digest(payload):
@@ -32,6 +33,7 @@ class CopyConfigurationService:
         self.get_conn = get_conn
         self.protect_params = protect_params
         self.protect_history = protect_history
+        self.nonce_maintenance = NonceMaintenance(get_conn)
 
     def save(self, code, data, *, toggle=False):
         if not isinstance(data, dict):
@@ -138,15 +140,15 @@ class CopyConfigurationService:
     def accept_nonce(self, nonce):
         conn = self.get_conn()
         try:
-            conn.run("""WITH expired AS (
-                SELECT nonce FROM copy_worker_nonces
-                WHERE created_at < NOW() - INTERVAL '10 minutes'
-                ORDER BY created_at LIMIT 1000 FOR UPDATE SKIP LOCKED
-            ) DELETE FROM copy_worker_nonces n USING expired e WHERE n.nonce=e.nonce""")
-            return bool(conn.run("""INSERT INTO copy_worker_nonces(nonce) VALUES (:nonce)
+            # This insert is the authorization gate. Never accept a request if
+            # it fails or its nonce already exists; never retry an uncertain insert.
+            accepted = bool(conn.run("""INSERT INTO copy_worker_nonces(nonce) VALUES (:nonce)
                 ON CONFLICT DO NOTHING RETURNING nonce""", nonce=nonce))
         finally:
             conn.close()
+        if accepted:
+            self.nonce_maintenance.schedule()
+        return accepted
 
     def claim(self, worker_id):
         conn = self.get_conn()
