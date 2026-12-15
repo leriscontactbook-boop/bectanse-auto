@@ -5,7 +5,7 @@
   let activationFeedback=false;
   let state=null,view='accounts',busy=false,loading=false,selectedCode=null,scope='all',page=0;
   const pageSize=50;
-  const columns=['Compte','Connexion','Accès / abonnement','Copie ON/OFF','Préparation','Broker / Serveur','Login','Plateforme','Lots','Solde','Équité','Équité %','Évolution %','Positions ouvertes','P&L ouvert','P&L jour','P&L semaine','P&L mois','P&L total','Dépôts','Retraits','Crédit actuel','Ajustements','Données au','Actions'];
+  const columns=['Compte','Connexion','Accès / abonnement','Copie ON/OFF','Confirmation','Broker / Serveur','Login','Plateforme','Lots','Solde','Équité','Équité %','Évolution %','Positions ouvertes','P&L ouvert','P&L jour','P&L semaine','P&L mois','P&L total','Dépôts','Retraits','Crédit actuel','Ajustements','Données au','Actions'];
   const hiddenColumns=new Set([2,3,4,19,20,21,22]);
   const decisions={PENDING:'À examiner',APPROVED:'Approuvé',PAUSED:'Pause demandée',REJECTED:'Refusé'};
   const validation={PENDING:'Vérification en attente',VALIDATED_SIMULATION:'Paramètres vérifiés',FAILED:'Paramètres à corriger',SUPERSEDED:'Ancienne version',LEGACY_REQUEST:'Compte à rattacher',REGISTERED:'Non configuré'};
@@ -123,16 +123,16 @@
     refreshSwitch();
     const o=row.onboarding,c=o.control||{},real=row.real_connection;
     const values={
-      'État client':o.message,
+      'État client':copyLabel(row),
       'Préparation serveur':preparationLabel(row),
-      'Motif':o.message,
+      'Motif':confirmationLabel(row),
       'Connexion':o.connected?'MT5 connecté':real?'Dernier relevé MT5 ancien':'Premier relevé MT5 attendu',
       'Disponibilité de la copie':preparationLabel(row),
-      'Confirmation du compte':o.activation_confirmed?'Confirmé':'En attente de la première activation',
+      'Confirmation du compte':confirmationLabel(row),
       'Demande du membre':c.desired==='ACTIVE'?'ON demandé (membre ou administrateur)':'OFF',
       'Dernière communication':real?date(real.observed_at*1000):date(row.last_seen)
     };
-    if(activationFeedback)message(o.execution_enabled?'Copie active, confirmée par le moteur.':o.message,'detail-message');
+    if(activationFeedback)message(copyLabel(row),'detail-message');
     for(const line of $('detail-fields').children){const label=line.querySelector('dt')?.textContent;if(label in values)line.querySelector('dd').textContent=values[label];}
   }
   function renderPositions(row){$('detail-positions').replaceChildren();if(!row.positions.length)$('detail-positions').append(el('p',row.online?'Aucune position signalée.':'Positions indisponibles tant que le compte n’est pas raccordé.'));for(const p of row.positions){const line=el('p',[p.symbol,p.side,p.volume!==undefined?p.volume+' lot(s)':'',p.state].filter(Boolean).join(' · '),'position-line');$('detail-positions').append(line);}}
@@ -221,8 +221,7 @@
     return settings;
   }
 
-  function showDetails(row){if(selectedCode!==row.code)activationFeedback=false;selectedCode=row.code;$('detail-engine-state').textContent=copyLabel(row);renderSettings(row);$('detail-name').textContent=row.name;$('detail-account').textContent=[row.account,row.server].filter(Boolean).join(' · ');$('detail-fields').replaceChildren();if(row.onboarding){detailField('Confirmation du compte',row.onboarding.activation_confirmed?'Confirmé':'En attente de la première activation');detailField('État client',row.onboarding.message);}detailField('Préparation serveur',row.preparation?({PREPARING:'Préparation en cours',BLOCKED:'Bloqué',ERROR:'Erreur temporaire',UNASSIGNED:'Aucun maître'}[row.preparation.state]||'À vérifier'):'Non demandée');if(row.preparation?.message)detailField('Motif',row.preparation.message);detailField('Maître choisi',row.master_assignment?row.master_assignment.server+' · '+row.master_assignment.login:'Aucun choix enregistré');detailField('Connexion',row.connection_label||'À vérifier');detailField('Accès',row.membership_label||'À vérifier');detailField('Abonnement',row.billing_status||'Non renseigné');detailField('Disponibilité de la copie',preparationLabel(row));detailField('Demande du membre',row.requested?'Activation demandée':'Activation non demandée');detailField('Décision',decisions[row.decision]||'À examiner');detailField('Paramètres',validation[row.validation]||'À vérifier');detailField('Dernière communication',date(row.last_seen));detailField('Mode de calcul',row.settings.mode_risque||'—');detailField('Lots',row.settings.mode_risque==='Lot par symbole'?Object.entries(row.settings.lot_symboles||{}).map(([k,v])=>k+' : '+v).join(' / '):row.settings.lots);if(row.settings.copier_sl!==undefined)detailField('Copier le stop loss',row.settings.copier_sl?'Oui':'Non');$('detail-incidents').replaceChildren();for(const error of row.errors)$('detail-incidents').append(el('p',errors[error]||'Vérification nécessaire ('+error+').'));renderPositions(row);renderFinancials(row);$('detail-actions').replaceChildren();for(const [label,decision,cls] of [['Refuser','REJECTED','secondary'],['Mettre en pause','PAUSED','secondary'],['Approuver et démarrer','APPROVED','primary']]){const b=el('button',label,cls);b.disabled=preview||busy||row.version===null;b.addEventListener('click',()=>decision==='APPROVED'?adminActivation(state.followers.find(r=>r.code===row.code)||row,'activate',b):review(state.followers.find(r=>r.code===row.code)||row,decision));$('detail-actions').append(b);}message(row.version===null?'Ce membre doit être rattaché à un compte MT5 pour configurer la copie.':'','detail-message');if(!$('details').open)$('details').showModal();syncDetailStatus(row);loadOperational(row);}
-  let operationalGeneration=0;
+  function showDetails(row){if(selectedCode!==row.code)activationFeedback=false;selectedCode=row.code;$('detail-engine-state').textContent=copyLabel(row);renderSettings(row);$('detail-name').textContent=row.name;$('detail-account').textContent=[row.account,row.server].filter(Boolean).join(' · ');$('detail-fields').replaceChildren();detailField('Confirmation du compte',confirmationLabel(row));detailField('Maître choisi',row.master_assignment?row.master_assignment.server+' · '+row.master_assignment.login:'Aucun choix enregistré');detailField('Connexion',row.connection_label||'À vérifier');detailField('Accès',row.membership_label||'À vérifier');detailField('Abonnement',row.billing_status||'Non renseigné');detailField('Disponibilité de la copie',preparationLabel(row));detailField('Demande du membre',row.requested?'Activation demandée':'Activation non demandée');detailField('Décision',decisions[row.decision]||'À examiner');detailField('Paramètres',validation[row.validation]||'À vérifier');detailField('Dernière communication',date(row.last_seen));detailField('Mode de calcul',row.settings.mode_risque||'—');detailField('Lots',row.settings.mode_risque==='Lot par symbole'?Object.entries(row.settings.lot_symboles||{}).map(([k,v])=>k+' : '+v).join(' / '):row.settings.lots);if(row.settings.copier_sl!==undefined)detailField('Copier le stop loss',row.settings.copier_sl?'Oui':'Non');$('detail-incidents').replaceChildren();renderPositions(row);renderFinancials(row);$('detail-actions').replaceChildren();for(const [label,decision,cls] of [['Refuser','REJECTED','secondary'],['Mettre en pause','PAUSED','secondary'],['Approuver et démarrer','APPROVED','primary']]){const b=el('button',label,cls);b.disabled=preview||busy||row.version===null;b.addEventListener('click',()=>decision==='APPROVED'?adminActivation(state.followers.find(r=>r.code===row.code)||row,'activate',b):review(state.followers.find(r=>r.code===row.code)||row,decision));$('detail-actions').append(b);}message(row.version===null?'Ce membre doit être rattaché à un compte MT5 pour configurer la copie.':'','detail-message');if(!$('details').open)$('details').showModal();syncDetailStatus(row);loadOperational(row);}
   // A retry is the same business request.  Keep its id until the account is
   // explicitly switched OFF (or its configuration version changes), so a
   // response loss or a double click cannot reset the activation deadline.
@@ -239,7 +238,7 @@
       if(action==='disable'){
         for(const key of activationRequestIds.keys())if(key.startsWith(row.code+':'))activationRequestIds.delete(key);
       }
-      message(result.execution_enabled?'Copie confirmée active par le moteur.':result.protection_recheck_pending?'ON enregistré. Le moteur va réévaluer les seuils au prochain relevé MT5.':action==='activate'?'Connexion et synchronisation automatiques en cours.':'OFF enregistré. Les nouvelles entrées s’arrêtent ; les copies existantes restent suivies et clôturées automatiquement.','detail-message');
+      message(action==='activate'?'ON enregistré.':'OFF enregistré.','detail-message');
       await load();
     }catch(e){message('Commande non confirmée : '+e.message,'detail-message');}finally{busy=false;button.disabled=false;refreshSwitch();}
   }
@@ -249,20 +248,9 @@
       const button=el('button',label,action==='activate'?'primary':'secondary');button.type='button';button.disabled=preview||busy||!row.account_id;
       button.addEventListener('click',()=>adminActivation(row,action,button));$('detail-copy-switch').append(button);
     }
-    const generation=++operationalGeneration;
-    if(preview||!row.account_id)return;
-    try{
-      const data=await api('/operational?code='+encodeURIComponent(row.code));
-      if(generation!==operationalGeneration||selectedCode!==row.code||!$('details').open)return;
-      detailField('Autorisation opérationnelle',({AUTHORIZED:'Vérifiée',NOT_AUTHORIZED:'Automatique au démarrage',EXPIRED:'Renouvellement automatique',CONFIGURATION_CHANGED:'Vérification automatique en cours'})[data.state]||'À vérifier');
-      const candidate=data.candidate;
-      if(candidate){
-        detailField('Instruments vérifiés',candidate.instruments.map(p=>p.source+' → '+p.target).join(', '));
-        detailField('Portée des preuves','Contrôles MT5 en lecture seule ; exécution réelle non testée.');
-        detailField('Validité des preuves',date(candidate.expires_at*1000));
-      }else detailField('Preuves de compatibilité','Aucune preuve valide reçue pour cette configuration.');
-    }catch(error){if(generation===operationalGeneration&&selectedCode===row.code)message(error.message,'detail-message');}
+    // Technical qualification evidence remains available to internal diagnostics.
   }
+
   async function review(row,decision){if(busy)return;busy=true;for(const b of $('detail-actions').querySelectorAll('button'))b.disabled=true;try{await api('/review',{code:row.code,version:row.version,decision});$('details').close();message(decision==='APPROVED'?'Rattachement approuvé. Pour démarrer, ouvrez Gérer puis cliquez sur ON — Activer la copie.':'La décision a été enregistrée.');await load();}catch(e){message(e.message,'detail-message');}finally{busy=false;if($('details').open)for(const b of $('detail-actions').querySelectorAll('button'))b.disabled=preview||row.version===null;}}
   $('safe-recovery').addEventListener('click',async()=>{
     if(busy||preview)return;
@@ -282,10 +270,10 @@
       const result=await api('/settings',{code:savedCode,account_id:Number(form.dataset.account),version:Number(form.dataset.version),settings});
       form.dataset.version=result.version;
       if(result.unchanged){message('Réglages déjà enregistrés.','lots-message');return;}
-      message('Réglages enregistrés. Synchronisation automatique en cours…','lots-message');
+      message('Réglages enregistrés.','lots-message');
       await load();
       const updated=state?.followers.find(r=>r.code===savedCode);
-      if(updated&&selectedCode===savedCode){showDetails(updated);message('Réglages enregistrés. Synchronisation automatique en cours…','lots-message');}
+      if(updated&&selectedCode===savedCode){showDetails(updated);message('Réglages enregistrés.','lots-message');}
       for(let i=0;i<8&&$('details').open&&selectedCode===savedCode;i++){
         const row=state?.followers.find(r=>r.code===selectedCode);
         if(row?.version===result.version&&(row.settings_received??row.report_current)){message(row.decision==='APPROVED'&&row.requested&&!row.errors.length?'Tous les réglages ont été reçus par le moteur.':'Réglages reçus par le moteur. L’état ON/OFF du compte est conservé.','lots-message');break;}
@@ -318,19 +306,18 @@
     const predicate=view==='requests'?r=>r.requested&&r.decision==='PENDING':scopes.find(x=>x[0]===scope)[2];
     return state.followers.filter(r=>predicate(r)&&(filter==='ALL'||r.decision===filter)&&[r.name,r.email,r.account,r.server].join(' ').toLowerCase().includes(q));
   }
-  const preparationLabel=r=>r.onboarding?({ACTIVATION_PENDING:'Activation technique · moins de 2 min',RECONNECTING:'Rétablissement automatique',RECONCILING:'Rapprochement avec MT5 en cours',PAUSE_PENDING:'Pause à confirmer',REGISTERED:'Enregistré',VERIFIED:'Compte vérifié',CONNECTED:'Compte connecté',ERROR:'Activation interrompue',BLOCKED_RISK:'Protection financière',BLOCKED:'Copie indisponible',UNASSIGNED:'Non rattaché',READY_PENDING_AUTHORIZATION:'Activation membre attendue',ACTIVE:'Copie active',PAUSED:'En pause'}[r.onboarding.state]||'À vérifier'):({PREPARING:'En préparation',BLOCKED:'Vérification requise',ERROR:'Erreur temporaire',UNASSIGNED:'Non rattaché'}[r.preparation?.state]||'Non demandée');
+  // Administrative consent survives recovery; execution is never inferred from it.
+  const confirmationLabel=row=>row.onboarding?.activation_confirmed===true?'CONFIRMÉ':'NON CONFIRMÉ';
+  function copyIsActive(row){
+    const o=row.onboarding;
+    return !!o && o.activation_confirmed===true && o.execution_enabled===true
+      && (o.copy_requested ?? (o.control?.desired==='ACTIVE'))===true;
+  }
+  const preparationLabel=row=>copyIsActive(row)?'COPIE ACTIVE':confirmationLabel(row);
   function copyLabel(row){
-    const onboarding=row.onboarding;
-    if(!onboarding){
-      if(row.copy_ready)return 'ON · prête';
-      return row.requested?'ON · en attente':'OFF';
-    }
-    const requested=onboarding.copy_requested ?? (onboarding.control?.desired==='ACTIVE');
-    const choice=requested?'ON':'OFF';
-    const confirmation=onboarding.activation_confirmed?' · Confirmé':'';
-    const operation=onboarding.reason==='OBJECTIVE_RECHECK_PENDING'
-      ?'Seuils financiers en cours de réévaluation':preparationLabel(row);
-    return choice+confirmation+' · '+operation;
+    const o=row.onboarding;
+    const requested=o?(o.copy_requested ?? (o.control?.desired==='ACTIVE')):row.requested;
+    return [(requested?'ON':'OFF'),confirmationLabel(row),copyIsActive(row)?'COPIE ACTIVE':null].filter(Boolean).join(' · ');
   }
   function money(value,stats){if(value===null||value===undefined||!Number.isFinite(Number(value)))return '—';return Number(value).toLocaleString('fr-FR',{maximumFractionDigits:2,minimumFractionDigits:2})+' '+(stats?.currency||'');}
   const percent=v=>v===null||v===undefined?'—':Number(v).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';

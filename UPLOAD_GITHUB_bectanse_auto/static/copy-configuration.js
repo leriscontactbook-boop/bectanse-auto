@@ -3,6 +3,13 @@
   const select = document.getElementById('copy-account-id');
   const status = document.getElementById('copy-configuration-status');
   if (!select || !status) return;
+  function memberCopyLabel(onboarding){
+    const confirmed=onboarding?.activation_confirmed===true;
+    const requested=(onboarding?.copy_requested ?? (onboarding?.control?.desired==='ACTIVE'))===true;
+    const active=confirmed && requested && onboarding?.execution_enabled===true;
+    return [confirmed?'CONFIRMÉ':'NON CONFIRMÉ',requested?'ON':'OFF',active?'COPIE ACTIVE':null].filter(Boolean).join(' · ');
+  }
+  let lastOnboarding = null;
   let initialized = false;
   let busy = false;
   const errorLabels = {
@@ -34,6 +41,7 @@
       const response = await fetch('/api/copy/configuration', {credentials: 'same-origin', cache: 'no-store'});
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error('unavailable');
+      lastOnboarding=data.onboarding||null;
       const current = data.current;
       const pilot = data.pilot;
       const selected = initialized ? select.value : String(current?.account_id || '');
@@ -44,31 +52,18 @@
       select.value = selected;
       select.disabled = data.accounts.length === 0;
       initialized = true;
-      const labels = {
-        PENDING: 'En attente de validation en simulation',
-        VALIDATED_SIMULATION: 'Paramètres validés en simulation',
-        FAILED: 'Échec de validation — enregistre une nouvelle demande',
-        SUPERSEDED: 'Configuration remplacée',
-      };
-      status.textContent = current && pilot?.authorized
-        ? `Version ${current.version} · demande ${current.requested_enabled ? 'activée' : 'en pause'} · pilote démo uniquement.`
-        : current
-        ? `Version ${current.version} · ${labels[current.status] || 'Statut inconnu'} · demande ${current.requested_enabled ? 'activée' : 'en pause'}. Aucun ordre envoyé.`
-        : 'Choisis un compte et enregistre tes paramètres pour démarrer la validation.';
-      if(data.preparation)status.textContent='Préparation : '+({PREPARING:'en cours',BLOCKED:'bloquée',UNASSIGNED:'aucun maître associé',ERROR:'vérification indisponible'}[data.preparation.state]||'à vérifier')+'. '+(data.preparation.message||'Aucune copie réelle active.');
+      status.textContent = memberCopyLabel(data.onboarding);
       let controls=document.getElementById('copy-member-preparation');
       if(!controls){controls=document.createElement('div');controls.id='copy-member-preparation';status.after(controls);}
       controls.replaceChildren();
       if(data.preparation){
         const summary=document.createElement('p');
-        summary.textContent=current?.assigned?'Service de copie configuré.':'Configuration du service de copie en attente.';
+        summary.textContent='';
         controls.append(summary);
         const stateResponse=await fetch('/api/copy/execution',{credentials:'same-origin',cache:'no-store'});
         if(!stateResponse.ok)throw new Error('État du moteur indisponible.');
         const execution=await stateResponse.json();
-        const stateLabels={AUTHORIZATION_ACCEPTED:'Activation reçue. Démarrage automatique en cours.',STARTING:'Démarrage en cours',REQUEST_RECEIVED:'Activation reçue. Démarrage automatique en cours.',ACTIVE:'Copie active',PAUSED:'En pause',STOPPED:'Arrêtée',UNCONFIRMED:'Synchronisation automatique en cours'};
-        status.textContent=stateLabels[execution.confirmed]||'État à vérifier';
-        if(execution.confirmed==='ACTIVE'&&!execution.execution_enabled)status.textContent='Synchronisation automatique en cours.';
+        status.textContent=memberCopyLabel(data.onboarding);
         const messages={OBJECTIVE_STILL_REACHED:'Le seuil financier configuré est toujours atteint.',OBJECTIVE_RECHECK_PENDING:'Vérification des seuils en attente d’un relevé MT5 récent.',OPERATIONAL_RELEASE_REQUIRED:'Les vérifications automatiques des instruments sont en cours.',TERMINAL_EXECUTION_NOT_READY:'Le terminal ne permet pas encore l’exécution.',CONNECTION_EVIDENCE_STALE_OR_CHANGED:'Le moteur attend un nouveau relevé MT5.',UNSUPPORTED_OPTION_COPIER_ORDRES_EN_ATTENTE:'La copie des ordres en attente n’est pas encore prise en charge.',UNSUPPORTED_OPTION_OBJECTIF_ACTIF:'La protection par objectif doit être prise en charge avant l’activation.'};
         const actionButtons={};
         for(const [action,label] of [[data.onboarding?.can_resume?'resume':'activate','ON'],['pause','OFF']]){
@@ -83,7 +78,8 @@
               catch(_){response=await fetch('/api/copy/activation',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':data.csrf},body:JSON.stringify(command)});}
               const result=await response.json();
               if(!response.ok||!result.ok)throw new Error(messages[result.error]||result.error||'Commande non confirmée.');
-              summary.textContent=action==='pause'?'OFF enregistré. Nouvelles entrées arrêtées ; suivi et clôture des copies existantes maintenus.':result.protection_recheck_pending?'ON enregistré. Le moteur va réévaluer les seuils au prochain relevé MT5.':'ON enregistré. Le moteur démarre automatiquement.';
+              summary.textContent=action==='pause'?'OFF enregistré.':'ON enregistré.';
+              status.textContent=memberCopyLabel({...lastOnboarding,copy_requested:action!=='pause',execution_enabled:false});
             }catch(e){summary.textContent=e.message;}
             finally{button.disabled=false;}
           });
@@ -98,12 +94,7 @@
           legacy.onclick=()=>window.requestMemberCopyToggle();
         }
       }
-      if(data.onboarding){
-        const onboarding=data.onboarding;
-        const choice=(onboarding.copy_requested ?? (onboarding.control?.desired==='ACTIVE'))?'ON':'OFF';
-        status.textContent=[onboarding.activation_confirmed?'Compte confirmé':null,choice,onboarding.message]
-          .filter(Boolean).join(' · ');
-      }
+      status.textContent=memberCopyLabel(data.onboarding);
       const runtime = document.getElementById('copy-pilot-runtime');
       if (runtime) {
         runtime.replaceChildren();
@@ -135,7 +126,7 @@
         }
       }
     } catch (_) {
-      status.textContent = 'Statut indisponible. La validation de tes paramètres n’est pas confirmée.';
+      status.textContent = memberCopyLabel({...lastOnboarding,execution_enabled:false});
       const runtime = document.getElementById('copy-pilot-runtime');
       if (runtime) runtime.textContent = 'Suivi du moteur indisponible : son état actuel n’est pas confirmé.';
     } finally {
