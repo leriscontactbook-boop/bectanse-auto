@@ -103,7 +103,14 @@ def _claim(conn, member_code, role, *, observation_modes=(2,), activation_queue=
       SELECT j.member_code,COALESCE(j.lease_until>statement_timestamp(),FALSE) AS transferring
       FROM copy_preparation_jobs j
         WHERE (CAST(:member AS TEXT) IS NULL OR j.member_code=:member)
-          AND j.state<>'UNASSIGNED' AND (j.due_at<=NOW() OR (
+          AND j.state<>'UNASSIGNED'
+          -- A hard MT5 authentication rejection must not cause an endless
+          -- password retry. A new credential or explicit enqueue can resume.
+          AND ((j.reason='TERMINAL_AUTH_FAILED' AND EXISTS (
+              SELECT 1 FROM trading_credentials t
+              WHERE t.trading_account_id=j.account_id
+                AND t.updated_at>COALESCE(j.lease_started_at,j.checked_at,j.updated_at)))
+            OR (j.reason<>'TERMINAL_AUTH_FAILED' AND j.due_at<=NOW()) OR (
             :activation_queue AND j.reason='MASTER_CHANGED' AND EXISTS (
               SELECT 1 FROM copy_real_controls requested
               JOIN copy_admin_controls approved ON approved.member_code=requested.member_code AND approved.version=requested.version
