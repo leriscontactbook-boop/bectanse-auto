@@ -1,0 +1,111 @@
+"""Windows local supervisor. Runs under the protected FleetCopyProof directory."""
+import ctypes,hashlib,json,os,shutil,subprocess,sys,time
+from pathlib import Path
+ROOT=Path('C:/Bectanse/FleetCopyProof20261219')
+HEALTH=ROOT.parent/'GlobalCopyHealth20261219'
+TASKS=('BectanseGlobalCopyHealth','BectanseFleetCopyProof','BectanseCopyRealExecutor',
+       'BectanseCopyMasterRead4264','BectanseAcademyMasterTelemetry4264','BectanseCopyFleetWatchdog','BectanseMT5Watchdog')
+PINS={'BectanseGlobalCopyHealth':(HEALTH/'monitor.py','62f15d5ddcb4d4a46ea9820d998468d78cea78ec9805f4aa9fab5dfa006e6d75')}
+PS=r'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+def run(script):
+    return subprocess.check_output([PS,'-NonInteractive','-NoProfile','-Command',"$ErrorActionPreference='Stop';"+script],timeout=35,text=True,stderr=subprocess.DEVNULL).strip()
+def read(p):
+    try:return json.loads(p.read_bytes())
+    except (ValueError,OSError):return {}
+def store(p,d):
+    t=p.with_suffix('.new')
+    t.write_text(json.dumps(d,allow_nan=False));os.replace(t,p)
+def capture():
+    # No external input is ever interpolated in a PowerShell expression.
+    stats=json.loads(run("""
+$os=Get-CimInstance Win32_OperatingSystem
+$sch=New-Object -ComObject Schedule.Service
+$sch.Connect()
+$folder=$sch.GetFolder('\\')
+$names=@('"""+"','".join(TASKS)+"""')
+$states=@(foreach($n in $names){try{$n+' '+$folder.GetTask($n).State}catch{$n+' unknown'}})
+$services=@(Get-Service -Name Schedule,Winmgmt,EventLog|ForEach-Object{$_.Name+' '+$_.Status})
+[ordered]@{tasks=$states;services=$services;mt5=@(Get-Process terminal64 -ErrorAction SilentlyContinue).Count;
+cpu=(Get-CimInstance Win32_Processor|Measure-Object LoadPercentage -Average).Average;
+ram=[math]::Round(100*(1-$os.FreePhysicalMemory/$os.TotalVisibleMemorySize),1);
+uptime=[int]((Get-Date)-$os.LastBootUpTime).TotalSeconds}|ConvertTo-Json -Compress"""))
+    now=time.time();disk=shutil.disk_usage('C:/')
+    stats.update(at=now,disk=round(100*disk.used/disk.total,1),alerts=[],actions=[])
+    health=read(HEALTH/'latest.json')
+    age=now-health.get('at',0)
+    if 0<=age<=60:
+        fresh=[w for w in health['workers'] if w.get('age_seconds') is not None and 0<=w['age_seconds']+age<=65]
+        stats['workers']=sum(w['state']=='ACTIVE' and w['execution_enabled'] is True for w in fresh)
+        stats['versions']=sorted({w['code_digest'][:10] for w in fresh if w.get('code_digest')})
+        master=health.get('master',{})
+        if isinstance(master.get('source_age_seconds'),(float,int)):
+            stats['master_age']=round(master['source_age_seconds']+age,1)
+        if health.get('master_fresh') and stats.get('master_age',999)<30:
+            stats['master_positions']=master.get('source_positions')
+        else:stats['alerts'].append('MASTER_STALE')
+        if health.get('errors'):stats['alerts'].append('COLLECTOR_ERROR')
+    else:stats['alerts'].append('HEALTH_STALE')
+    for key in ('cpu','ram','disk'):
+        if (stats.get(key) or 0)>=90:stats['alerts'].append(key.upper()+'_HIGH')
+    proof=read(ROOT/'task-health.json')
+    if proof.get('state')!='CHECKED' or not 0<=now-proof.get('at',0)<180:stats['alerts'].append('PROOF_STALE')
+    for task in stats['tasks']:
+        if not task.endswith(' 4'):stats['alerts'].append(task.split()[0]+'_STOPPED')
+    return stats
+
+def decide(prior,failed,now):
+    if not failed:return {},False
+    state=dict(prior)
+    if now-state.get('start',now)>=86400:state={}
+    state.setdefault('start',now);state.setdefault('n',0)
+    if state['n']>=3 or now<state.get('next',0):return state,False
+    state.update(next=now+(120,600,3600)[state['n']],n=state['n']+1)
+    return state,True
+
+def start_monitor():
+    path,pin=PINS['BectanseGlobalCopyHealth']
+    if hashlib.sha256(path.read_bytes()).hexdigest()!=pin:raise ValueError('PIN')
+    return run(r"""
+$s=New-Object -ComObject Schedule.Service;$s.Connect()
+$t=$s.GetFolder('\').GetTask('BectanseGlobalCopyHealth')
+$a=$t.Definition.Actions.Item(1)
+if($t.State -ne 3 -or $t.Definition.Actions.Count -ne 1 -or
+$a.Path -ne 'C:\Program Files\Python312\python.exe' -or
+$a.Arguments -ne '-I -B "C:\Bectanse\GlobalCopyHealth20261219\monitor.py"'){throw 'blocked'}
+$null=$t.Run($null);'requested'""")
+
+def tick(recover=False):
+    import msvcrt
+    with (ROOT/'guardian.lock').open('a+b') as lock:
+        lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+        stats=capture();now=stats['at']
+        p=ROOT/'guardian-state.json';state=read(p)
+        failed='BectanseGlobalCopyHealth 3' in stats['tasks'] and 'HEALTH_STALE' in stats['alerts']
+        problem=failed or 'HEALTH_STALE' in stats['alerts']
+        history=state.get('history',[])
+        if not problem and state.get('attempt',{}).get('n'):
+            history.append(str(int(now))+' HEALTH_RESTORED')
+        if not problem:state['attempt']={}
+        if recover and failed and (stats.get('ram') or 100)<90 and stats['disk']<90:
+            state['attempt'],allowed=decide(state.get('attempt',{}),True,now)
+            if allowed:
+                store(p,state)
+                try:start_monitor();event='HEALTH_START_REQUESTED'
+                except Exception:event='HEALTH_START_REFUSED'
+                history.append(str(int(now))+' '+event)
+            elif state['attempt']['n']>=3:stats['alerts'].append('MANUAL_REVIEW')
+        stats['actions']=history[-12:]
+        state.update(history=history[-12:],last=stats)
+        store(p,state)
+        return stats
+
+if __name__=='__main__':
+    if len(sys.argv)!=2 or sys.argv[1] not in ('check','recover','restart','auto'):raise SystemExit(2)
+    cmd=sys.argv[1]
+    if cmd in ('restart','recover') and input('Confirmer la reprise des sondes avec OUI : ')!='OUI':raise SystemExit(1)
+    if cmd=='restart':print('Redemarrage general interdit. Seule une sonde arretee et verifiee peut etre relancee.')
+    result=tick(cmd!='check')
+    print(json.dumps(result,indent=2))
+    if cmd in ('restart','recover') and result['actions'] and result['actions'][-1].endswith('REQUESTED'):
+        print('Demande transmise. Verification du nouveau releve.');time.sleep(22)
+        print(json.dumps(tick(),indent=2))

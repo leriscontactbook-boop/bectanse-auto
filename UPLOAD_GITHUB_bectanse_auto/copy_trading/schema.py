@@ -34,6 +34,7 @@ STATEMENTS = (
 
 
 def ensure_copy_schema(conn):
+    from .guardian import DDL
     from .admin import ADMIN_SCHEMA
     from .agent_backend import AGENT_SCHEMA
     from .onboarding_server import SCHEMA as PREPARATION_SCHEMA
@@ -42,5 +43,5 @@ def ensure_copy_schema(conn):
     from .real_control import SCHEMA as REAL_CONTROL_SCHEMA
     from .preflight_transport import SCHEMA as PREFLIGHT_SCHEMA
     from .executor_maintenance import SCHEMA as MAINTENANCE_SCHEMA
-    for statement in PREFLIGHT_SCHEMA + STATEMENTS + ADMIN_SCHEMA + AGENT_SCHEMA + PREPARATION_SCHEMA + COMMAND_SCHEMA + REAL_OBSERVATION_SCHEMA + REAL_CONTROL_SCHEMA + MAINTENANCE_SCHEMA:
+    for statement in PREFLIGHT_SCHEMA + STATEMENTS + ADMIN_SCHEMA + AGENT_SCHEMA + PREPARATION_SCHEMA + COMMAND_SCHEMA + REAL_OBSERVATION_SCHEMA + REAL_CONTROL_SCHEMA + MAINTENANCE_SCHEMA + (DDL,):
         conn.run(statement)

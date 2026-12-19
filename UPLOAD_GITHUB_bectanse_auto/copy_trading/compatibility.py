@@ -203,8 +203,8 @@ def observe_mt5(module, symbol, *, expected_identity, account_type, session_read
     if after.trade_mode != a.trade_mode:
         raise ValueError('ACCOUNT_IDENTITY_CHANGED')
     spec = {key: getattr(s, key, None) for key in FIELDS}
-    if symbol in {'XAUUSD.s', 'XAUUSD', 'XAUUSD!'}:
-        spec.update({key: getattr(s, key, None) for key in CONTRACT_IDENTITY_FIELDS})
+    # Match the identity fields supplied by the signed native collector.
+    spec.update({key: getattr(s, key, None) for key in (*CONTRACT_IDENTITY_FIELDS, 'isin')})
     return {'broker': a.company, 'server': a.server, 'account_type': account_type, 'environment': 'REAL' if expected_trade_mode == 2 else 'DEMO',
             'observed_at': start, 'connected': True, 'terminal_build': t.build,
             'account': {key: getattr(a, key) for key in ('currency', 'margin_mode', 'trade_mode', 'leverage')},

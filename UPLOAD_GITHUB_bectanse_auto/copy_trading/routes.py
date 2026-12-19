@@ -148,6 +148,16 @@ def register_copy_routes(app, service, login_required):
             return response
         finally:conn.close()
 
+    @app.post('/internal/copy/real/guardian')
+    @real_worker_guard
+    def guardian_sample(worker,data):
+        from .guardian import ingest
+        if set(data)!={'worker_id','sample'} or data['worker_id']!=worker:
+            return jsonify(ok=False),400
+        c=service.get_conn()
+        try:return jsonify(ok=True,**ingest(c,data))
+        finally:c.close()
+
     @app.post('/internal/copy/real/fleet-followup')
     @real_worker_guard
     def real_fleet_followup(worker, data):

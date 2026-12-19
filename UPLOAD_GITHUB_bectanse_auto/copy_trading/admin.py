@@ -330,6 +330,9 @@ def register_admin_copy(app, service, session_valid):
                 return jsonify(ok=False,error='Service indisponible. Aucune confirmation enregistrée.'),503
         return wrapped
 
+    from .guardian import register as register_guardian
+    register_guardian(app, service, secure)
+
     @app.get('/admin/copy-trading')
     @secure
     def admin_copy_panel():

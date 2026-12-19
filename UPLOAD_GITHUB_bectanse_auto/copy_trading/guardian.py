@@ -1,0 +1,127 @@
+"""Admin-only Bectanse Auto oversight. No order, credential or trading switch API."""
+import json, os, time, re, secrets, hashlib
+from . import fleet_followup as fleet, target_followup as follow
+from .service import decoded
+
+DDL="""CREATE TABLE IF NOT EXISTS copy_guardian_samples(
+ singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+ at double precision NOT NULL, payload jsonb NOT NULL)"""
+def accounts(c):
+    cursor=0
+    output=[]
+    while True:
+        targets,nxt=fleet.select_targets(c,cursor)
+        if targets:
+            snap=follow.snapshot(c,time.time()-86400,target_selection=lambda _:targets)
+            for row in snap['accounts']:
+                a=row['account_id']
+                control=row['control']
+                meta=c.run("""SELECT a.server, j.reason, m.nom FROM trading_accounts a
+                    JOIN members m ON m.code=a.user_id LEFT JOIN copy_preparation_jobs j
+                    ON j.account_id=a.id AND j.member_code=m.code AND j.version=:v WHERE a.id=:a""",
+                    a=a,v=row['version'])
+                if not meta:continue
+                server,reason,name=meta[0]
+                gates=row['gates']
+                proofs=[]
+                for op in row['copies']:
+                    if fleet.new_execution(op,snap['at']-86400,snap['at']):
+                        src=op['source']
+                        if isinstance(src,dict):src=src.get('ticket')
+                        if str(src).isdigit() and int(src)>0 and op.get('broker_deal'):
+                            proofs.append(dict(master=str(src),deal=str(op['broker_deal']),at=op['executed_at']))
+                code=reason if reason=='TERMINAL_AUTH_FAILED' else gates['entry'].get('reason') or control.get('reason')
+                output.append(dict(ref=a,name=(name or 'Membre')[:45],server=server,
+                    confirmed=bool(control.get('activation_confirmed_at')),observed=row['observation_at'],
+                    expires=row['observation_expires_at'],until=row['release_expires_at'],
+                    entry=gates['entry']['allowed'],manage=gates['management']['allowed'],
+                    active=control.get('execution_enabled') is True,proofs=proofs[:5],
+                    reason=code if code and re.fullmatch('[A-Z0-9_]{1,90}',code) else None))
+        if nxt is None:break
+        cursor=nxt
+    return dict(at=time.time(),rows=output,version=os.getenv('RAILWAY_GIT_COMMIT_SHA','')[:8],
+        role=os.getenv('BECTANSE_SERVICE_ROLE',''),db=c.run('SELECT 1')[0][0]==1)
+
+def ingest(c,data):
+    # The existing nonce and HMAC guard runs before this function.
+    from math import isfinite
+    s=data.get('sample',{})
+    if not isinstance(s,dict) or len(json.dumps(s))>32000:raise ValueError('INVALID_SAMPLE')
+    stamp=s.get('at')
+    if type(stamp) not in (int,float) or not 0<=time.time()-stamp<=90:raise ValueError('STALE_SAMPLE')
+    clean={'at':stamp}
+    for k in ('cpu','ram','disk','uptime','workers','mt5','master_age','master_positions','ready_tasks'):
+        v=s.get(k)
+        if v is None:continue
+        if type(v) not in (int,float) or not isfinite(v) or v<0:raise ValueError('INVALID_METRIC')
+        clean[k]=v
+    for k in ('tasks','versions','services','alerts','actions'):
+        vals=s.get(k,[])
+        if not isinstance(vals,list) or len(vals)>40 or not all(isinstance(x,str) and re.fullmatch('[A-Za-z0-9_ ./-]{1,120}',x) for x in vals):
+            raise ValueError('INVALID_LIST')
+        clean[k]=vals
+    c.run("""INSERT INTO copy_guardian_samples(at,payload) VALUES(:t,CAST(:p AS jsonb))
+      ON CONFLICT(singleton) DO UPDATE SET at=excluded.at,payload=excluded.payload
+      WHERE copy_guardian_samples.at<excluded.at""",t=stamp,p=json.dumps(clean))
+    return {'received':True}
+
+def overview(c):
+    result=accounts(c)
+    data=c.run('SELECT payload FROM copy_guardian_samples WHERE singleton')
+    result['vps']=decoded(data[0][0]) if data else {}
+    result['events']=[[str(t),a] for t,a in c.run("""SELECT created_at,action FROM copy_admin_events
+        WHERE action LIKE 'GUARDIAN_%' ORDER BY id DESC LIMIT 20""")]
+    result["commands"]=bool(healthy(result["vps"]))
+    return result
+
+def healthy(sample):
+    return 0<=time.time()-sample.get("at",0)<90 and not sample.get("alerts") and len(sample.get("tasks",[]))==7 and all(t.endswith(" 4") for t in sample["tasks"])
+
+def wake(c,actor,ref,nonce):
+    if type(ref)!=int or ref<0 or not isinstance(nonce,str) or not re.fullmatch('[0-9a-f]{32}',nonce):
+        raise ValueError('INVALID_REQUEST')
+    key=hashlib.sha256(nonce.encode()).hexdigest()[:32]
+    if not c.run('SELECT pg_try_advisory_lock(191219,506)')[0][0]:raise ValueError('BUSY')
+    try:
+        if c.run("""SELECT 1 FROM copy_admin_events WHERE action='GUARDIAN_REQUEST'
+                    AND (target=:id OR created_at>NOW()-interval '60 seconds') LIMIT 1""",id=key):
+            raise ValueError('ALREADY_REQUESTED')
+        c.run("INSERT INTO copy_admin_events(action,target,actor)VALUES('GUARDIAN_REQUEST',:id,:actor)",id=key,actor=actor)
+        cursor=0
+        queued=[]
+        while True:
+            items,nxt=fleet.select_targets(c,cursor)
+            selected=[x for x in items if not ref or x[0]==ref]
+            if selected:queued.extend(follow.wake_stale(c,actor,targets=selected,guardian=True))
+            if nxt is None or ref and selected:break
+            cursor=nxt
+        c.run("INSERT INTO copy_admin_events(action,target,actor)VALUES(:a,:id,:actor)",a='GUARDIAN_QUEUED_'+str(len(queued)),id=key,actor=actor)
+        return {'queued':len(queued)}
+    finally:c.run('SELECT pg_advisory_unlock(191219,506)')
+
+def register(app,service,secure):
+    from flask import session,request,render_template,jsonify
+    @app.get('/admin/vps')
+    @secure
+    def guardian_page():
+        session.setdefault('copy_admin_csrf',secrets.token_urlsafe(32))
+        return render_template('admin_guardian.html',csrf=session['copy_admin_csrf'],preview=bool(app.config.get('GUARDIAN_FIXTURE')))
+    @app.get('/admin/api/vps')
+    @secure
+    def guardian_status():
+        if app.config.get('GUARDIAN_FIXTURE'):return jsonify(app.config['GUARDIAN_FIXTURE'])
+        c=service.get_conn()
+        try:return jsonify(overview(c),)
+        finally:c.close()
+    @app.post('/admin/api/vps/recover')
+    @secure
+    def guardian_recover():
+        body=request.get_json(silent=True)
+        if app.config.get('GUARDIAN_FIXTURE') or not app.config.get('GUARDIAN_COMMANDS',True) or not isinstance(body,dict) or set(body)!={'ref','nonce','confirm'} or body['confirm'] is not True:
+            return jsonify(ok=False),403
+        c=service.get_conn()
+        try:
+            sample=c.run('SELECT payload FROM copy_guardian_samples WHERE singleton')
+            if not sample or not healthy(decoded(sample[0][0])):return jsonify(ok=False),409
+            return jsonify(wake(c,'admin-'+hashlib.sha256(session['copy_admin_csrf'].encode()).hexdigest()[:12],body['ref'],body['nonce']))
+        finally:c.close()

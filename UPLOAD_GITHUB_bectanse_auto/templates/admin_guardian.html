@@ -1,0 +1,37 @@
+{% from 'partials/admin_workspace.html' import icon %}
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{ csrf }}"><title>VPS Control Center | Bectanse</title>
+<link rel="stylesheet" href="/static/admin-workspace.css">
+<link rel="stylesheet" href="/static/guardian.css">
+<script defer src="/static/admin-workspace.js"></script>
+<script defer src="/static/guardian.js"></script></head>
+<body class="admin-workspace" data-preview="{{ 'true' if preview else 'false' }}">
+{% set admin_current='vps' %}{% set admin_title='VPS Control Center' %}{% include 'partials/admin_workspace.html' %}
+<main id="vc">
+<div class="heading"><div><div class="eyebrow">BECTANSE AUTO</div><h1>VPS Control Center</h1></div>
+<div class="tools"><button id="refresh">{{ icon('search') }}Vérifier le système</button>
+<button class="primary" id="heal" disabled>{{ icon('vps') }}Rétablir Bectanse Auto</button></div></div>
+<div id="stamp" role="status">Lecture des relevés horodatés</div>
+<div class="tabs" role="group" aria-label="Sections du centre de contrôle">
+<button data-pane="summary">Vue d’ensemble</button><button data-pane="members">Comptes</button><button data-pane="incidents">Incidents et journaux</button><button data-pane="actions">Interventions</button><button data-pane="backups">Sauvegardes</button></div>
+<div id="summary" class="pane">
+<div id="metrics"></div>
+<div class="grid"><section><h2>{{ icon('vps') }}Ressources Windows</h2><div id="resources"></div></section>
+<section><h2>{{ icon('chart') }}Chaîne de copie</h2><div id="chain"></div></section></div>
+<section><div class="heading"><h2>{{ icon('check') }}Points d’attention</h2><button data-open="incidents">Voir le journal</button></div><div id="highlights"></div></section>
+</div>
+<div id="members" class="pane" hidden><section><h2>Comptes sur ON avec accès et identifiants enregistrés</h2><div id="accounts"></div></section></div>
+<div id="incidents" class="pane" hidden>
+<section><div class="heading"><h2>Incidents regroupés</h2><button id="export">Exporter le rapport technique</button></div><div id="issues"></div></section>
+<section><h2>Activité de Guardian</h2><div id="events"></div></section>
+<section><h2>Dernières ouvertures vérifiées sur 24 h</h2><div id="proofs"></div></section>
+<section><h2>Services et tâches Windows</h2><div id="tasks"></div></section></div>
+<div id="actions" class="pane" hidden><section><h2>Commandes administratives</h2>
+<p>La reprise ciblée ne change ni le choix ON/OFF ni les protections. Une commande transmise ne prouve pas que la copie a repris.</p><div id="commands"></div></section></div>
+<div id="backups" class="pane" hidden><section><h2>Points de restauration</h2><div id="archive"></div></section></div>
+<dialog id="detail"><div class="heading"><h2 id="who"></h2><button id="close">Fermer</button></div><div id="diagnosis"></div><button class="primary" id="single" disabled>Relancer ce compte</button></dialog>
+<dialog id="confirm"><h2>Confirmer la reprise ciblée</h2><p id="target"></p><p>Seules les préparations éligibles bloquées sans pilote actif peuvent être relancées. Aucune position ne sera fermée.</p><div class="tools"><button id="cancel">Annuler</button><button class="primary" id="submit">Confirmer</button></div></dialog>
+<p id="feedback" role="status"></p>
+</main></body></html>

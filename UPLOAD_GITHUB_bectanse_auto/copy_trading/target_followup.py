@@ -78,10 +78,10 @@ def snapshot(conn, since, *, target_selection=None):
     finally:
         conn.run('ROLLBACK')
 
-def wake_stale(conn, worker):
+def wake_stale(conn, worker, *, targets=None, guardian=False):
     """Only advance an unowned, stale preparation job; preserve all authority."""
     awakened=[]
-    for account, member in TARGETS:
+    for account, member in (TARGETS if targets is None else targets):
         conn.run('BEGIN')
         try:
             conn.run("SET LOCAL lock_timeout='100ms'")
@@ -93,6 +93,15 @@ def wake_stale(conn, worker):
             try: eligibility(conn,member,require_release=False,reset_objective_latch=False)
             except (ValueError, SafetyError) as exc:
                 if str(exc) not in {'CONNECTION_EVIDENCE_REQUIRED','CONNECTION_EVIDENCE_STALE_OR_CHANGED','OBJECTIVE_FINANCIAL_EVIDENCE_REQUIRED','TERMINAL_EXECUTION_NOT_READY'}:
+                    conn.run('ROLLBACK');continue
+            if guardian:
+                # Never retry credential errors, positions, or unknown failures.
+                job=conn.run("""SELECT reason FROM copy_preparation_jobs WHERE member_code=:m
+                    AND account_id=:a AND version=:v FOR UPDATE""",m=member,a=account,v=control['version'])
+                if (not job or job[0][0] not in {'TERMINAL_DISCONNECTED','NATIVE_READER_START_UNCONFIRMED',
+                        'CONNECTION_EVIDENCE_STALE_OR_CHANGED','EXECUTOR_IDLE','NATIVE_SESSION_EVIDENCE_UNAVAILABLE'}
+                        or not conn.run("""SELECT 1 FROM copy_real_observations WHERE member_code=:m
+                            AND account_id=:a AND version=:v AND received_at>NOW()-interval '30 seconds' AND payload->'positions'='[]'::jsonb""",m=member,a=account,v=control['version'])):
                     conn.run('ROLLBACK');continue
             updated=conn.run("""UPDATE copy_preparation_jobs j SET due_at=NOW(),updated_at=NOW()
                 WHERE j.member_code=:m AND j.account_id=:a AND j.version=:v AND j.state<>'UNASSIGNED'
