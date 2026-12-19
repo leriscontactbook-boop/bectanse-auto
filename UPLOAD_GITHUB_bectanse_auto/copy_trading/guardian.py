@@ -42,6 +42,11 @@ def accounts(c):
     return dict(at=time.time(),rows=output,version=os.getenv('RAILWAY_GIT_COMMIT_SHA','')[:8],
         role=os.getenv('BECTANSE_SERVICE_ROLE',''),db=c.run('SELECT 1')[0][0]==1)
 
+RESOURCE_MODES = frozenset(verb+str(i) for i in range(1,16)
+    for verb in ('PARK','DISABLE','ARCHIVE','ENABLE')) | {'CLEAN','RESERVE1','RESERVE2'}
+GUARDIAN_MODES = RESOURCE_MODES | {'RECOVER','RESTART'}
+PENDING = ','.join("'GUARDIAN_PENDING_"+v+"'" for v in sorted(GUARDIAN_MODES))
+
 def ingest(c,data):
     # The existing nonce and HMAC guard runs before this function.
     from math import isfinite
@@ -50,12 +55,12 @@ def ingest(c,data):
     stamp=s.get('at')
     if type(stamp) not in (int,float) or not 0<=time.time()-stamp<=90:raise ValueError('STALE_SAMPLE')
     clean={'at':stamp}
-    for k in ('cpu','ram','disk','uptime','workers','mt5','master_age','master_positions','ready_tasks'):
+    for k in ('cpu','ram','disk','uptime','workers','mt5','master_age','master_positions','ready_tasks','idle','parked','assigned','disabled','spares','free_mb','orphans','detached','updates','capacity','assigned_mt5'):
         v=s.get(k)
         if v is None:continue
         if type(v) not in (int,float) or not isfinite(v) or v<0:raise ValueError('INVALID_METRIC')
         clean[k]=v
-    for k in ('tasks','versions','services','alerts','actions'):
+    for k in ('tasks','versions','services','alerts','actions','slots','usage'):
         vals=s.get(k,[])
         if not isinstance(vals,list) or len(vals)>40 or not all(isinstance(x,str) and re.fullmatch('[A-Za-z0-9_ ./-]{1,120}',x) for x in vals):
             raise ValueError('INVALID_LIST')
@@ -66,7 +71,7 @@ def ingest(c,data):
     # Claim exactly once. A lost response must never replay maintenance.
     job=c.run("""UPDATE copy_admin_events SET action=replace(action,'PENDING','DISPATCHED')
         WHERE id=(SELECT id FROM copy_admin_events WHERE action IN
-        ('GUARDIAN_PENDING_RECOVER','GUARDIAN_PENDING_RESTART')
+        ("""+PENDING+""")
         AND created_at>NOW()-interval '6 minutes' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
         RETURNING action,target""")
     return {'received':True,'job':dict(mode=job[0][0].split('_')[-1],id=job[0][1]) if job else None}
@@ -84,7 +89,7 @@ def healthy(sample):
     return 0<=time.time()-sample.get("at",0)<270 and len(sample.get("tasks",[]))==7
 
 def wake(c,actor,ref,nonce,mode="RECOVER"):
-    if mode not in ("RECOVER","RESTART") or mode=="RESTART" and ref:raise ValueError("BAD_MODE")
+    if not isinstance(mode,str) or mode not in GUARDIAN_MODES or mode!="RECOVER" and ref:raise ValueError("BAD_MODE")
     if type(ref)!=int or ref<0 or not isinstance(nonce,str) or not re.fullmatch('[0-9a-f]{32}',nonce):
         raise ValueError('INVALID_REQUEST')
     key=hashlib.sha256(nonce.encode()).hexdigest()[:32]
@@ -95,10 +100,10 @@ def wake(c,actor,ref,nonce,mode="RECOVER"):
             raise ValueError('ALREADY_REQUESTED')
         c.run("INSERT INTO copy_admin_events(action,target,actor)VALUES('GUARDIAN_REQUEST',:id,:actor)",id=key,actor=actor)
         if not ref:
-            if c.run("""SELECT 1 FROM copy_admin_events WHERE action IN ('GUARDIAN_PENDING_RECOVER','GUARDIAN_PENDING_RESTART')
+            if c.run("""SELECT 1 FROM copy_admin_events WHERE action IN ("""+PENDING+""")
                      AND created_at>NOW()-interval '6 minutes' LIMIT 1"""):raise ValueError("BUSY")
             c.run("INSERT INTO copy_admin_events(action,target,actor)VALUES(:a,:id,:actor)",a='GUARDIAN_PENDING_'+mode,id=key,actor=actor)
-            if mode=="RESTART":return {'queued':0,'maintenance':True}
+            if mode!="RECOVER":return {'queued':0,'maintenance':True}
         cursor=0
         queued=[]
         while True:

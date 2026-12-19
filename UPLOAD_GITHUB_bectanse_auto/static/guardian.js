@@ -22,7 +22,7 @@ function render(d){
  const values=[rows.filter(fresh).length,rows.filter(r=>r.confirmed).length,rows.filter(can).length,rows.filter(r=>r.until>d.at).length,rows.filter(live).length];
  $('stamp').textContent=(preview?'Aperçu local en lecture seule. ':old||hostOld?'Données partielles ou périmées. ':'')+'Relevé Académie du '+time(d.at)+' et VPS du '+time(v.at)+' (Paris).';
  $('heal').disabled=old||hostOld||!d.commands;
- for(const id of ['metrics','resources','chain','highlights','accounts','issues','events','proofs','tasks','archive','commands'])$(id).replaceChildren();
+ for(const id of ['counts','slots','cost','metrics','resources','chain','highlights','accounts','issues','events','proofs','tasks','archive','commands'])$(id).replaceChildren();
  ['Connectés','Confirmés','Prêts à copier','Autorisations valides','Copies actives'].forEach((name,i)=>{const b=el('div',name,'metric');b.append(el('strong',old&&!preview?wait:values[i]));$('metrics').append(b)});
  const resources=$('resources');
  for(const [name,k] of [['Processeur','cpu'],['Mémoire RAM','ram'],['Disque système','disk']]){
@@ -71,6 +71,31 @@ function render(d){
  }
  for(const x of d.backups||[])pair($('archive'),x.name,x.status,'',x.note);
  if(!d.backups?.length)$('archive').textContent='Aucun inventaire récent transmis. Ne pas en déduire une absence de sauvegardes.';
+ const available=!hostOld&&!$('heal').disabled&&Array.isArray(v.slots)&&typeof v.parked==='number';
+ const command=(label,key)=>{
+  const btn=el('button',label);btn.type='button';btn.disabled=!available;
+  btn.onclick=()=>{confirm(0,key);$('target').textContent=label};return btn
+ };
+ if((hostOld&&!preview)||typeof v.parked!=='number')$('counts').textContent='Mesure de capacité indisponible.';
+ else{
+  for(const [label,k] of [['Pilotes affectés','assigned'],['Pilotes en attente','idle'],['Réserve demandée','spares'],['Régulateur de capacité',null],['Places libres activables','capacity'],['Emplacements désactivés','disabled'],['Terminaux Auto','assigned_mt5'],['Terminaux sans pilote identifié','detached'],['Mises à jour MT5 Windows','updates'],['Mises à jour sans parent visible','orphans'],['Mémoire disponible en Mo','free_mb']])pair($('counts'),label,k?v[k]??wait:1);
+  pair($('counts'),'Comptes éligibles au suivi',rows.length,'','Inclut les accès à vérifier. Les positions historiques sont traitées séparément.');
+  for(const record of v.usage||[]){
+   const [id,mb,cpu,slot]=record.split(' '),member=rows.find(r=>String(r.ref)===id);
+   pair($('cost'),member?.name||'Référence '+id,mb+' Mo','', (slot==='NA'?'Sans pilote identifié':'Pilote '+slot)+' · CPU '+(cpu==='NA'?wait:cpu+' %'))
+  }
+  pair($('slots'),'Pilotes de réserve',command(v.spares===1?'Passer à deux pilotes':'Revenir à un pilote',v.spares===1?'RESERVE2':'RESERVE1'));
+  for(const line of v.slots){
+   const [id,status]=line.split(' '),tools=el('div','','tools');
+   const btn=(label,key)=>tools.append(command(label+' le pilote '+id,key+id));
+   if(['FREE','IDLE'].includes(status)){
+    if(status==='IDLE')btn('Arrêter temporairement','PARK');
+    btn('Désactiver','DISABLE');if(status==='FREE')btn('Archiver','ARCHIVE')
+   }else btn('Réautoriser','ENABLE');
+   pair($('slots'),'Emplacement '+id,tools,'',({FREE:'Libre',IDLE:'En attente',DISABLED:'Désactivé',PARKED:'Suspendu pour dix minutes',ARCHIVED:'Archivé'})[status])
+  }
+  pair($('slots'),'Entretien',command('Nettoyer les archives de pilotes de plus de 30 jours','CLEAN'));
+ }
  const restart=el('button','Redémarrage sécurisé');restart.type='button';restart.disabled=$('heal').disabled;restart.onclick=()=>confirm(0,'RESTART');
  pair($('commands'),'Services Windows',restart,'','Relance uniquement les tâches autorisées et arrêtées. Aucun arrêt forcé.');
  report={releve:time(d.at),vps:time(v.at),version:d.version,mesures:v,comptes:values,incidents:[...groups].map(([code,list])=>({code,nombre:list.length,action:advice[code]})),journal:d.events};
