@@ -182,6 +182,7 @@ class DemoMT5:
     def position_closed(self, position_id, expected=None):
         self.guard()
         self.last_position_closure_proof = None
+        self.last_position_closure_diagnostic = None
         rows = self.mt5.history_deals_get(position=int(position_id))
         if rows is None:
             raise SafetyError("HISTORY_UNAVAILABLE")
@@ -190,6 +191,9 @@ class DemoMT5:
             raise SafetyError("UNSUPPORTED_POSITION_HISTORY")
         incoming = sum((decimal(row.volume) for row in entries if row.entry == 0), decimal(0))
         outgoing = sum((decimal(row.volume) for row in entries if row.entry in (1, 3)), decimal(0))
+        if expected is not None:
+            self.last_position_closure_diagnostic = {'position_id':str(position_id),
+                'deal_count':len(entries),'incoming_volume':str(incoming),'outgoing_volume':str(outgoing)}
         if expected is not None and entries:
             # Read-only recovery must prove the exact owned position. A missing
             # position alone, a partial exit or an unrelated history never closes a link.

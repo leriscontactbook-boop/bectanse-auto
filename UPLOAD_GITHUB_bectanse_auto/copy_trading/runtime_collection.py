@@ -15,9 +15,47 @@ from .demo_policy import SafetyError
 from .instrument_collection import collect
 
 
+def reconcile_closed_links(broker, ledger, owner, diagnostics=None):
+    """Settle only broker-proven closures before qualification consumes links.
+
+    Runs on the existing session owner, uses no order API, and never infers a
+    closure from absence. Recheck durable links/intents under a write transaction.
+    """
+    errors=[]
+    positions=broker.positions()
+    for source_id,link in ledger.links(owner).items():
+        if link.get('state')!='OPEN' or link.get('pending') or str(link.get('position_id')) in positions:
+            continue
+        unresolved=lambda: any(json.loads(row[0]).get('state') not in {'CONFIRMED','REJECTED','NOT_SENT'}
+            for row in ledger.db.execute('SELECT value FROM intents WHERE owner=? AND source_id=?',(owner,str(source_id))))
+        if unresolved():
+            errors.append('EXECUTION_UNCERTAIN');continue
+        try:
+            if not broker.position_closed(str(link['position_id']),expected=link):
+                errors.append('CLOSURE_NATIVE_HISTORY_INCOMPLETE')
+                if diagnostics is not None and len(diagnostics)<32:
+                    diagnostics.append(getattr(broker,'last_position_closure_diagnostic',None) or {'position_id':str(link['position_id']),'state':'UNCONFIRMED'})
+                continue
+            proof=broker.last_position_closure_proof
+            if not proof or proof.get('position_id')!=str(link['position_id']):
+                raise SafetyError('CLOSURE_NATIVE_PROOF_REQUIRED')
+            with ledger.db:
+                ledger.db.execute('BEGIN IMMEDIATE')
+                current=ledger.links(owner)
+                if current.get(source_id)!=link or unresolved():
+                    errors.append('RECONCILIATION_LINK_CHANGED');continue
+                current[source_id]={**link,'state':'CLOSED_LOCAL','closure_evidence':proof}
+                ledger._put('links:'+owner,current)
+        except SafetyError as error:
+            errors.append(str(error))
+    return errors
+
+
 def reconcile(broker, ledger, owner, clock=time.time):
+    closure_checks=[]
+    errors=reconcile_closed_links(broker,ledger,owner,closure_checks)
     positions=broker.positions();orders=broker.native_orders();links=ledger.links(owner)
-    expected_positions=set();expected_orders=set();errors=[]
+    expected_positions=set();expected_orders=set()
     for row in ledger.db.execute('SELECT value FROM intents WHERE owner=?',(owner,)):
         if json.loads(row[0]).get('state') not in {'CONFIRMED','REJECTED','NOT_SENT'}:
             errors.append('EXECUTION_UNCERTAIN')
@@ -68,7 +106,7 @@ def reconcile(broker, ledger, owner, clock=time.time):
     if set(orders)!=expected_orders:errors.append('UNTRACKED_OR_MISSING_ORDER')
     if positions!=broker.positions() or orders!=broker.native_orders():errors.append('BROKER_CHANGED_DURING_RECONCILIATION')
     return {'reconciled':not errors,'uncertain':bool(errors),'observed_at':clock(),
-            'issues':sorted(set(errors)),'ledger_digest':digest(links),'external_position_ids':sorted(external)}
+            'issues':sorted(set(errors)),'closure_checks':closure_checks,'ledger_digest':digest(links),'external_position_ids':sorted(external)}
 
 
 class RuntimeCollector:
