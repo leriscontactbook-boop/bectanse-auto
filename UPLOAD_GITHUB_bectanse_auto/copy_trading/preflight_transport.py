@@ -52,7 +52,37 @@ def _preserves_scope(c, member, current_qualification, bundle, proof):
     old_proof=json.loads(old['files'][old['evidence_id']+'.json'])
     before=_scope_rows(old,old_proof)
     after=_scope_rows(bundle,proof)
-    return all(after.get(symbol)==policy for symbol,policy in before.items())
+    if not before or not after:
+        return False
+    if all(after.get(symbol)==policy for symbol,policy in before.items()):
+        return True
+    # A closed market must not veto an independent, already approved pair.
+    # Never shrink a live release or change any retained contract or limit.
+    # This runs inside the member lock at upload, staging and installation.
+    if not all(before.get(symbol)==policy for symbol,policy in after.items()):
+        return False
+    if (proof.get('member_code')!=member or any(proof.get(k) is None or
+            old_proof.get(k)!=proof[k] for k in ('account_id','configuration_digest','master')) or
+            old_proof['target_review']['identity']!=proof['target_review']['identity']):
+        return False
+    if rc.pending(c,member):
+        return False
+    rows=c.run("""SELECT o.payload FROM copy_real_releases r
+        JOIN copy_real_controls t ON t.member_code=r.member_code
+        JOIN copy_real_observations o ON o.member_code=t.member_code
+            AND o.account_id=t.account_id AND o.version=t.version
+        WHERE r.member_code=:m AND r.qualification_digest=:q
+          AND r.configuration_digest=:d AND r.expires_at<=clock_timestamp()
+          AND t.account_id=:a AND t.desired='ACTIVE'
+          AND o.received_at>=clock_timestamp()-INTERVAL '30 seconds'""",
+        m=member,q=current_qualification,d=proof['configuration_digest'],a=proof['account_id'])
+    if len(rows)!=1:
+        return False
+    observation=rc.decoded(rows[0][0])
+    now=time.time()
+    return (observation.get('source')=='MT5_TERMINAL'
+            and observation.get('positions')==[]
+            and 0<=now-observation['observed_at']<=30 and now<observation['expires_at'])
 
 
 def publish(c,worker,data):
