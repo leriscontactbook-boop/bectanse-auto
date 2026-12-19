@@ -6,7 +6,9 @@ RealSession lock spans collection and execution, including every broker call.
 """
 from pathlib import Path
 import hashlib
+import logging
 import time
+import threading
 from .real_session import RealSession
 
 
@@ -20,11 +22,38 @@ class ExecutionHost:
         self.build_executor,self.stop,self.health=build_executor,stop,health
         self.session_factory,self.clock=session_factory,clock
         self.state_root.mkdir(parents=True,exist_ok=True)
+        self._health_lock=threading.Lock()
+        self._health_write_failures=0
+        self._health_write_consecutive=0
+        self._health_warning_at=None
 
     def emit(self,state,**data):
-        # Only structured codes/booleans leave this process. Never exception text,
-        # configuration payloads, passwords or broker history in health logs.
-        self.health({'at':self.clock(),'state':state,**data})
+        # Health is telemetry, never execution authority. An I/O failure must not
+        # unwind a healthy owned session. Leave the published timestamp unchanged:
+        # persistent failure remains visible to the existing watchdog/fencing.
+        with self._health_lock:
+            payload={'at':self.clock(),'state':state,**data}
+            if self._health_write_failures:
+                payload['health_write_failures']=self._health_write_failures
+                payload['health_write_failures_since_success']=self._health_write_consecutive
+            try:
+                self.health(payload)
+            except OSError as error:
+                self._health_write_failures=min(self._health_write_failures+1,2147483647)
+                self._health_write_consecutive=min(self._health_write_consecutive+1,2147483647)
+                now=time.monotonic()
+                if self._health_warning_at is None or now-self._health_warning_at>=60:
+                    self._health_warning_at=now
+                    # No exception text/path/account data or traceback in logs.
+                    try:
+                        logging.getLogger(__name__).warning(
+                            'HEALTH_PUBLICATION_IO_FAILED count=%d consecutive=%d',
+                            self._health_write_failures,self._health_write_consecutive)
+                    except Exception:
+                        pass  # Logging must not turn a telemetry fault into exit.
+                return False
+            self._health_write_consecutive=0
+            return True
 
     def run_assignment(self):
         self.emit('CLAIMING_ASSIGNMENT',execution_enabled=False)
