@@ -179,8 +179,9 @@ class DemoMT5:
         self.guard()
         return rows
 
-    def position_closed(self, position_id):
+    def position_closed(self, position_id, expected=None):
         self.guard()
+        self.last_position_closure_proof = None
         rows = self.mt5.history_deals_get(position=int(position_id))
         if rows is None:
             raise SafetyError("HISTORY_UNAVAILABLE")
@@ -189,7 +190,35 @@ class DemoMT5:
             raise SafetyError("UNSUPPORTED_POSITION_HISTORY")
         incoming = sum((decimal(row.volume) for row in entries if row.entry == 0), decimal(0))
         outgoing = sum((decimal(row.volume) for row in entries if row.entry in (1, 3)), decimal(0))
-        return incoming > 0 and incoming == outgoing and str(position_id) not in self.positions()
+        if expected is not None and entries:
+            # Read-only recovery must prove the exact owned position. A missing
+            # position alone, a partial exit or an unrelated history never closes a link.
+            side = 0 if expected.get('side') == 'BUY' else 1 if expected.get('side') == 'SELL' else None
+            tickets = [getattr(row, 'ticket', None) for row in entries]
+            if (side is None or str(expected.get('position_id')) != str(position_id)
+                or any(type(ticket) is not int or ticket <= 0 for ticket in tickets)
+                or len(set(tickets)) != len(tickets)
+                or any(str(getattr(row, 'position_id', None)) != str(position_id)
+                       or getattr(row, 'symbol', None) != expected.get('symbol')
+                       or decimal(row.volume) <= 0
+                       or row.type != (side if row.entry == 0 else 1-side)
+                       or (row.entry == 0 and getattr(row, 'magic', None) != expected.get('magic'))
+                       for row in entries)
+                or incoming != decimal(expected.get('initial_volume', 0))):
+                raise SafetyError('CLOSURE_HISTORY_IDENTITY_MISMATCH')
+        closed = incoming > 0 and incoming == outgoing and str(position_id) not in self.positions()
+        self.guard()
+        if closed and expected is not None:
+            self.last_position_closure_proof = {
+                'source': 'MT5.history_deals_get(position)', 'position_id': str(position_id),
+                'symbol': expected['symbol'], 'magic': expected['magic'], 'side': expected['side'],
+                'incoming_volume': str(incoming), 'outgoing_volume': str(outgoing),
+                'observed_at': self.clock(),
+                'deals': [{'ticket': row.ticket, 'order': getattr(row, 'order', None),
+                           'position_id': row.position_id, 'type': row.type, 'entry': row.entry,
+                           'volume': str(row.volume), 'magic': getattr(row, 'magic', None),
+                           'time_msc': getattr(row, 'time_msc', None)} for row in entries]}
+        return closed
 
     def recover(self, magic, since, symbol, side):
         positions = [p for p in self.positions().values() if p["magic"] == magic]

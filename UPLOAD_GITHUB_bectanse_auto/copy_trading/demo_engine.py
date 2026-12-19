@@ -194,8 +194,9 @@ class DemoEngine:
                 continue
             try:
                 pid = link["position_id"]
-                if pid not in self.broker.positions() and self.broker.position_closed(pid):
+                if pid not in self.broker.positions() and self.broker.position_closed(pid, expected=link):
                     link["state"] = "CLOSED_LOCAL"
+                    link["closure_evidence"] = self.broker.last_position_closure_proof
                     self._save(identity, link)
             except SafetyError as exc:
                 errors.append(str(exc))

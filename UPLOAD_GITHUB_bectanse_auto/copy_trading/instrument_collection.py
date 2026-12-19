@@ -12,27 +12,38 @@ from pathlib import Path
 from .compatibility import FIELDS, digest
 from .symbol_mapping import REQUIRED
 from .demo_policy import SafetyError
+from .native_shared_read import read_rows,SharedNativeFile
+
+
+def read_native_identity(data_path, terminal_path, login, server, trade_mode, build, clock, *, after_tick=None):
+    """Read a complete, recent identity from the pinned terminal-local reader."""
+    path=Path(data_path)/'MQL5'/'Files'/'BectanseNativeSessions.csv'
+    if path.stat().st_size>2_000_000:raise ValueError()
+    rows=read_rows(path)
+    row=rows[0]
+    if (len(row)!=10 or row[0]!='IDENTITY' or row[1:5]!=[str(login),server,str(trade_mode),str(build)]
+        or ntpath.normcase(row[5])!=ntpath.normcase(terminal_path) or rows[-1]!=['END',row[9]]):raise ValueError()
+    observed=float(row[6]);day=int(row[7]);second=int(row[8])
+    if not 0<=clock()-observed<=3 or day not in range(7) or not 0<=second<86400:raise ValueError()
+    if after_tick is not None and int(row[9])<=after_tick:raise ValueError()
+    return observed,day,second
 
 
 class NativeSessions:
-    def __init__(self, module, clock=time.time):
+    def __init__(self, module, clock=time.time, *, cache_frame=False):
         self.module,self.clock=module,clock
+        self.cache_frame=cache_frame
+        self._cached_rows=None
 
-    def clock_offset(self):
+    def clock_offset(self, *, after_tick=None):
         """Measure server/UTC offset from the identity-checked native reader."""
         from datetime import datetime, timezone
         from .broker_clock import offset_seconds
         a,t=self.module.account_info(),self.module.terminal_info()
         if a is None or t is None or not t.connected:raise SafetyError('NATIVE_SESSION_TERMINAL_UNAVAILABLE')
         try:
-            path=Path(t.data_path)/'MQL5'/'Files'/'BectanseNativeSessions.csv'
-            if path.stat().st_size>2_000_000:raise ValueError()
-            with path.open(encoding='utf-8-sig',newline='') as stream:rows=list(csv.reader(stream))
-            row=rows[0]
-            if (len(row)!=10 or row[0]!='IDENTITY' or row[1:5]!=[str(a.login),a.server,str(a.trade_mode),str(t.build)]
-                or ntpath.normcase(row[5])!=ntpath.normcase(t.path) or rows[-1]!=['END',row[9]]):raise ValueError()
-            observed=float(row[6]);day=int(row[7]);second=int(row[8])
-            if not 0<=self.clock()-observed<=3 or day not in range(7) or not 0<=second<86400:raise ValueError()
+            observed,day,second=read_native_identity(t.data_path,t.path,a.login,a.server,a.trade_mode,
+                                                    t.build,self.clock,after_tick=after_tick)
             utc=datetime.fromtimestamp(observed,timezone.utc)
             seconds=((utc.weekday()+1)%7)*86400+utc.hour*3600+utc.minute*60+utc.second
             difference=(day*86400+second-seconds+302400)%604800-302400
@@ -48,8 +59,13 @@ class NativeSessions:
             raise SafetyError('NATIVE_SESSION_TERMINAL_UNAVAILABLE')
         path=Path(t.data_path)/'MQL5'/'Files'/'BectanseNativeSessions.csv'
         try:
-            if path.stat().st_size>2_000_000:raise ValueError()
-            with path.open(encoding='utf-8-sig',newline='') as stream:rows=list(csv.reader(stream))
+            # A collection uses one complete native generation. Revalidate its
+            # identity and age on every symbol; never carry it into another cycle.
+            rows=self._cached_rows if self.cache_frame else None
+            if rows is None:
+                if path.stat().st_size>2_000_000:raise ValueError()
+                rows=read_rows(path)
+                if self.cache_frame:self._cached_rows=rows
             identity=rows[0]
             if (identity[:1]!=['IDENTITY'] or len(identity)!=10
                 or identity[1:5]!=[str(a.login),a.server,str(a.trade_mode),str(t.build)]
@@ -101,11 +117,29 @@ def collect(broker, symbols, *, reconciliation, clock=time.time, broker_time_off
     directory=Path(terminal.data_path)/'MQL5'/'Files'
     try:directory.mkdir(parents=True,exist_ok=True)
     except OSError:raise SafetyError('NATIVE_SESSION_DIRECTORY_UNAVAILABLE') from None
-    temporary=directory/('symbols-'+uuid.uuid4().hex+'.tmp')
+    request_path=directory/'BectanseNativeSymbols.txt'
+    # MQL5 FILE_TXT reads a symbol per CRLF-delimited line.
+    requested_bytes=('\r\n'.join(requested)+'\r\n').encode('utf-8')
     try:
-        temporary.write_text('\n'.join(requested)+'\n',encoding='utf-8')
-        os.replace(temporary,directory/'BectanseNativeSymbols.txt')
-    finally:temporary.unlink(missing_ok=True)
+        reader=SharedNativeFile(request_path)
+        try:current=reader.read()
+        finally:reader.close()
+    except FileNotFoundError:
+        current=None
+    if current!=requested_bytes:
+        temporary=directory/('symbols-'+uuid.uuid4().hex+'.tmp')
+        try:
+            temporary.write_bytes(requested_bytes)
+            for attempt in range(5):
+                try:
+                    os.replace(temporary,request_path)
+                    break
+                except PermissionError:
+                    if attempt==4:
+                        raise
+                    time.sleep(.025)
+        finally:
+            temporary.unlink(missing_ok=True)
     rows=module.symbols_get()
     if rows is None:raise SafetyError('INSTRUMENT_CATALOG_UNAVAILABLE')
     counts={name:sum(getattr(row,'name',None)==name for row in rows) for name in requested}
@@ -115,7 +149,7 @@ def collect(broker, symbols, *, reconciliation, clock=time.time, broker_time_off
                                                 'api_version':getattr(module,'__version__',None)},
             'account':{k:getattr(account,k,None) for k in ('currency','margin_mode','trade_mode','leverage')},
             'instruments':{},'errors':{}}
-    sessions=NativeSessions(module,clock)
+    sessions=NativeSessions(module,clock,cache_frame=True)
     for symbol in requested:
         if counts[symbol]!=1:
             result['errors'][symbol]='SYMBOL_ABSENT' if counts[symbol]==0 else 'SYMBOL_AMBIGUOUS';continue
