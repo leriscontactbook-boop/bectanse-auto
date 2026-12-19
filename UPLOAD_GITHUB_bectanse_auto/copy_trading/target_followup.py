@@ -36,12 +36,13 @@ def copy_proof(operation, evidence, deal):
                 volume=operation.get('volume'), side=operation.get('side'),
                 executed_at=deal[7].isoformat() if deal and deal[7] else None)
 
-def snapshot(conn, since):
+def snapshot(conn, since, *, target_selection=None):
     result = {'at': time.time(), 'accounts': []}
     conn.run('BEGIN READ ONLY')
     try:
         conn.run("SET LOCAL statement_timeout='5s'")
-        for account, member in TARGETS:
+        targets = TARGETS if target_selection is None else target_selection(conn)
+        for account, member in targets:
             control = state(conn, member, reset_objective_latch=False)
             if control.get('account_id') != account:
                 raise ValueError('FOLLOWUP_ACCOUNT_CHANGED')
