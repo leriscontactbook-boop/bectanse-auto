@@ -2,7 +2,7 @@
 import math
 import time
 from datetime import datetime, timezone
-from .access import copy_access
+from .access import copy_access, AUTO_MEMBER_PREFILTER
 from .service import decoded
 from .target_followup import snapshot
 
@@ -16,11 +16,12 @@ SCAN_SIZE = 100
 
 def select_targets(conn, cursor):
     profile = 'jsonb_build_object(' + ','.join(
-        "'" + k + "',to_jsonb(m)->'" + k + "'" for k in MEMBER_FIELDS) + ')'
+        "'" + k + "',m." + k for k in MEMBER_FIELDS) + ')'
     rows = conn.run("""SELECT c.account_id,c.member_code,""" + profile + """
         FROM copy_real_controls c JOIN members m ON m.code=c.member_code
         JOIN trading_accounts a ON a.id=c.account_id AND a.user_id=c.member_code
         WHERE c.desired='ACTIVE' AND a.provider='MT5' AND a.platform='MT5'
+          AND """ + AUTO_MEMBER_PREFILTER + """
           AND c.account_id>:cursor
           AND EXISTS(SELECT 1 FROM trading_credentials t WHERE t.trading_account_id=a.id)
           AND EXISTS(SELECT 1 FROM copy_configurations cfg WHERE cfg.member_code=c.member_code

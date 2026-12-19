@@ -33,3 +33,10 @@ def configuration_deadline(configuration, issued_at, now):
     if isinstance(expiry, bool) or not isinstance(expiry, (int, float)) or not math.isfinite(expiry):
         raise ValueError('INVALID_ACCESS_DEADLINE')
     return min(now + 3, issued_at + 5, expiry)
+
+# Cheap necessary conditions only. The authoritative entitlement check still
+# evaluates trial bounds, manual extensions and billing at the time of use.
+AUTO_MEMBER_PREFILTER = """m.actif IS TRUE AND m.admin_suspended IS NOT TRUE
+    AND LOWER(COALESCE(m.access_level,'member')) NOT IN ('explorer','demo')
+    AND (m.access_level='admin_trading' OR
+         LOWER(COALESCE(m.billing_status,'legacy')) NOT IN ('unpaid','past_due'))"""

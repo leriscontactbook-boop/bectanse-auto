@@ -99,11 +99,19 @@ def _claim(conn, member_code, role, *, observation_modes=(2,), activation_queue=
         raise ValueError('INVALID_CLAIM_ROLE')
     token=secrets.token_hex(24)
     executor = role == 'executor'
+    from .access import AUTO_MEMBER_PREFILTER
     rows=conn.run("""WITH candidate AS (
       SELECT j.member_code,COALESCE(j.lease_until>statement_timestamp(),FALSE) AS transferring
       FROM copy_preparation_jobs j
         WHERE (CAST(:member AS TEXT) IS NULL OR j.member_code=:member)
           AND j.state<>'UNASSIGNED'
+          AND (NOT :activation_queue OR EXISTS (
+            SELECT 1 FROM trading_accounts a JOIN members m ON m.code=a.user_id
+            WHERE a.id=j.account_id AND a.user_id=j.member_code
+              AND a.platform='MT5' AND a.provider='MT5'
+              AND EXISTS (SELECT 1 FROM trading_credentials t WHERE t.trading_account_id=a.id)
+              AND """ + AUTO_MEMBER_PREFILTER + """
+          ))
           -- A hard MT5 authentication rejection must not cause an endless
           -- password retry. A new credential or explicit enqueue can resume.
           AND ((j.reason='TERMINAL_AUTH_FAILED' AND EXISTS (
