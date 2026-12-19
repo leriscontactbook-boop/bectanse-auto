@@ -72,38 +72,54 @@ def decide(prior,failed,now):
     state.update(next=now+(120,600,3600)[state['n']],n=state['n']+1)
     return state,True
 
-def start_monitor():
-    path,pin=PINS['BectanseGlobalCopyHealth']
-    if hashlib.sha256(path.read_bytes()).hexdigest()!=pin:raise ValueError('PIN')
+ALLOWED={'BectanseGlobalCopyHealth': ('C:\\Bectanse\\GlobalCopyHealth20261219\\monitor.py', '62f15d5ddcb4d4a46ea9820d998468d78cea78ec9805f4aa9fab5dfa006e6d75', '35EA7C31A556FB6315DE0F95A4564C774B18543A49732E8FA5744C1DD88329FA'), 'BectanseFleetCopyProof': ('C:\\Bectanse\\FleetCopyProof20261219\\watch.py', '5ee5255ac4b58dcd0f44e722f3dc9db2027de6431dcbbbf7662ee3594b25b445', '5D070E7BD8BBB0D393715EBF94FEF8488D54AD940CDD9A3A523B7CAEE830C4A9'), 'BectanseAcademyMasterTelemetry4264': ('C:\\Bectanse\\CopyPilot\\ReadOnly4264\\reporter-4264-start.py', '4bb25f4702acd519e957968cb3d5a0638eb63480240d3ed8b338e45daa89f76b', 'CDB726D2C0D5245C708CF77BE10CED36E9161C3CAA6E971241DCF1814767648F'), 'BectanseCopyMasterRead4264': ('C:\\Bectanse\\CopyPilot\\ReadOnly4264\\source-4264-start.py', 'd1827bf71cda1bbbde3801f51e25409d20ec0bf213186dd452e0c0965b9f35b7', '367842BEACC0CDDB5FA134193FF0108BAD5D4A8245E2984376A70ED0214FF6C7')}
+def ensure_service(name):
+    path,pin,xml=ALLOWED[name]
+    if hashlib.sha256(Path(path).read_bytes()).hexdigest()!=pin:raise ValueError('FILE_CHANGED')
     return run(r"""
 $s=New-Object -ComObject Schedule.Service;$s.Connect()
-$t=$s.GetFolder('\').GetTask('BectanseGlobalCopyHealth')
-$a=$t.Definition.Actions.Item(1)
-if($t.State -ne 3 -or $t.Definition.Actions.Count -ne 1 -or
-$a.Path -ne 'C:\Program Files\Python312\python.exe' -or
-$a.Arguments -ne '-I -B "C:\Bectanse\GlobalCopyHealth20261219\monitor.py"'){throw 'blocked'}
-$null=$t.Run($null);'requested'""")
+$t=$s.GetFolder('\').GetTask('NAME')
+$hash=[BitConverter]::ToString([security.cryptography.sha256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($t.Xml))).Replace('-','')
+if($hash -ne 'PIN' -or $t.State -ne 3 -or $t.Definition.Actions.Count -ne 1){throw 'invalid task'}
+$script='SCRIPT'
+if(-not $t.Definition.Actions.Item(1).Arguments.Contains($script)){throw 'wrong script'}
+$active=@(Get-CimInstance Win32_Process -Filter "Name='python.exe'"|Where-Object{!$_.CommandLine -or $_.CommandLine.Contains($script)})
+if($active.Count -or $t.State -ne 3){throw 'busy'}
+$null=$t.Run($null);Start-Sleep -Seconds 2
+if($s.GetFolder('\').GetTask('NAME').State -ne 4){throw 'unconfirmed'}
+'RUNNING'
+""".replace('NAME',name).replace('PIN',xml).replace('SCRIPT',path))
 
-def tick(recover=False):
+def recover_services(stats,state,history,job):
+    now=stats['at']
+    key='AUTO' if not job else job['id'][:10]
+    if job:history.append(str(int(now))+' '+key+' '+job['mode'])
+    found=False
+    for name in ALLOWED:
+        if name+' 4' in stats['tasks']:
+            state.pop(name,None)
+            continue
+        if name+' 3' not in stats['tasks']:continue
+        found=True
+        state[name],allowed=decide(state.get(name,{}),True,now)
+        if not allowed:event='DEFERRED'
+        elif (stats.get('ram') or 100)>=90 or stats['disk']>=90:event='RESOURCE_LIMIT'
+        else:
+            store(ROOT/'guardian-state.json',state)
+            try:event=ensure_service(name)
+            except Exception as e:event='REFUSED_'+type(e).__name__
+        history.append(str(int(now))+' '+key+' '+name+' '+event)
+        if event=='RUNNING':break
+    if job and not found:history.append(str(int(now))+' '+key+' NO_STOPPED_SERVICE')
+
+def tick(recover=False,job=None):
     import msvcrt
     with (ROOT/'guardian.lock').open('a+b') as lock:
         lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
         stats=capture();now=stats['at']
         p=ROOT/'guardian-state.json';state=read(p)
-        failed='BectanseGlobalCopyHealth 3' in stats['tasks'] and 'HEALTH_STALE' in stats['alerts']
-        problem=failed or 'HEALTH_STALE' in stats['alerts']
         history=state.get('history',[])
-        if not problem and state.get('attempt',{}).get('n'):
-            history.append(str(int(now))+' HEALTH_RESTORED')
-        if not problem:state['attempt']={}
-        if recover and failed and (stats.get('ram') or 100)<90 and stats['disk']<90:
-            state['attempt'],allowed=decide(state.get('attempt',{}),True,now)
-            if allowed:
-                store(p,state)
-                try:start_monitor();event='HEALTH_START_REQUESTED'
-                except Exception:event='HEALTH_START_REFUSED'
-                history.append(str(int(now))+' '+event)
-            elif state['attempt']['n']>=3:stats['alerts'].append('MANUAL_REVIEW')
+        if recover:recover_services(stats,state,history,job)
         stats['actions']=history[-12:]
         state.update(history=history[-12:],last=stats)
         store(p,state)
@@ -150,23 +166,34 @@ def transmit(stats):
     with opener.open(urllib.request.Request(origin+ENDPOINT,data=body,headers=headers),timeout=45) as response:
         raw=response.read(4*1024*1024+1)
     if len(raw)>4*1024*1024:raise ValueError('FLEET_RESPONSE_LIMIT')
-    if json.loads(raw).get('received') is not True:raise ValueError('NOT_ACCEPTED')
+    response=json.loads(raw)
+    if response.get('received') is not True:raise ValueError('NOT_ACCEPTED')
+    job=response.get('job')
+    if job:
+        import re
+        if job.get('mode') not in ('RESTART','RECOVER') or not re.fullmatch('[a-f0-9]{32}',job.get('id','')):raise ValueError('INVALID_JOB')
+    return job
 
 if __name__=='__main__':
     if len(sys.argv)!=2 or sys.argv[1] not in ('check','recover','restart','auto'):raise SystemExit(2)
     cmd=sys.argv[1]
-    if cmd in ('restart','recover') and input('Confirmer la reprise des sondes avec OUI : ')!='OUI':raise SystemExit(1)
-    if cmd=='restart':print('Redemarrage general interdit. Seule une sonde arretee et verifiee peut etre relancee.')
-    try:result=tick(cmd!='check')
+    if cmd in ('restart','recover') and input('Confirmer la reprise des services arretes avec OUI : ')!='OUI':raise SystemExit(1)
+    if cmd=='restart':print('Redemarrage general interdit. Seule une tache arretee et verifiee peut etre relancee.')
+    try:result=tick(cmd!='check',None if cmd in ('auto','check') else dict(id='LOCAL',mode=cmd.upper()))
     except Exception as exc:
         store(ROOT/'guardian-failure.json',dict(at=time.time(),error=type(exc).__name__))
         raise
     if cmd=='auto':
-        try:transmit(result);delivery='RECEIVED'
+        try:
+            job=transmit(result)
+            if job:
+                # The next signed sample includes the result. Never run a remote shell.
+                result=tick(True,job)
+            delivery='RECEIVED'
         except Exception as exc:delivery=type(exc).__name__+str(getattr(exc,'code',''))
         store(ROOT/'guardian-delivery.json',dict(at=time.time(),delivery=delivery))
         print(delivery)
     else:print(json.dumps(result,indent=2))
-    if cmd in ('restart','recover') and result['actions'] and result['actions'][-1].endswith('REQUESTED'):
+    if cmd in ('restart','recover') and result['actions'] and result['actions'][-1].endswith(' RUNNING'):
         print('Demande transmise. Verification du nouveau releve.');time.sleep(22)
         print(json.dumps(tick(),indent=2))
