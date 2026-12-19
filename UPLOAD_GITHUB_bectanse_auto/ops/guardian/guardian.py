@@ -146,6 +146,71 @@ def recover_services(stats,state,history,job):
             break
     if job and not found:history.append(str(int(now))+' '+key+' NO_STOPPED_SERVICE')
 
+EXPECTED={'at': 1797709432.8606791, 'new_release': 'C:\\Bectanse\\P0TerminalStop20261118\\live-cutover-20261119\\release-identity-frame-v4-20261219', 'manifest_sha256': '55449c3bb28dbe74a451242afbb343373f201b434d6c19a03d7ba340beff3502', 'old_pointer_sha256': 'f38b2fb985bf6fea57c2ce842d330418c55ff5e791aa2f70baae66da8439857c', 'executor_digest': 'b31db767847c862c98715e25f708ae20303a0ce8d6e0cd696fe63e6d2d0c9be8', 'modified_files': ['copy_trading/instrument_collection.py', 'copy_trading/runtime_collection.py'], 'orders_sent': 0, 'process_actions': 0}
+ROLLOUT={'52': '56e1f8ea6c3af79a20081f13b1fe8d2773f214f16d7c526d3569d8aeaabd3ca0', '56': 'b6abe930bc4b2dee8374551a902ee46f4fd0a2ce1d10a1b26fdf424e78e64635', '41': 'debb2a80b5466ae09a0fa7e63938df0e42c7de46c6d223b8496f54b960fef3e2', '50': '733a939b23577f8cc33c4f9c1606f1ccb903123c20099371ea2f1573f695b578'}
+FROM_VERSIONS=['d5bec5eed95df8368c1db68f6875b27f08abe616db31f94cf4d5ee6716e41be1', '8fea650a61afe363bd77cb703ce86c24a8f12b054eb9ddc0904c10f5f80be38c']
+def can_drain(row,now):
+    c=row['control']
+    return (c['desired']=='ACTIVE' and c['execution_enabled'] is False
+            and c['reason']=='OPERATIONAL_RELEASE_REQUIRED' and c['pending_operations']==0
+            and row['gates']['entry']['allowed'] is False and row['gates']['management']['allowed'] is False
+            and row['gates']['entry']['reason']=='OPERATIONAL_RELEASE_REQUIRED'
+            and not row['release_digest'] and str(c['account_id'])==str(row['account_id'])
+            and not row['position_tickets'] and row['position_tickets']==[] and row['copies']==[]
+            and 0<=now-row['observation_at']<25 and now<row['observation_expires_at']
+            and (row['release_expires_at'] or 0)<now)
+
+def pending_handover(state,history,now):
+    # Only the pinned rollout, and only already disabled admission on flat accounts.
+    pool=ROOT.parent/'CopyRealExecutor20261015'
+    pointer=Path(EXPECTED['new_release']).parent/'release-automatic-on-c0398549a599'/'scripts/copy/rolling-release.json'
+    if read(pointer).get('manifest_sha256')!=EXPECTED['manifest_sha256']:return
+    release=Path(EXPECTED['new_release'])
+    if Path(read(pointer)['release'])!=release or hashlib.sha256((release/'MANIFEST.json').read_bytes()).hexdigest()!=EXPECTED['manifest_sha256']:return
+    if pool.is_symlink() or getattr(pool,"is_junction",lambda:False)() or pool.resolve()!=pool:return
+    log=ROOT/'samples'/(datetime.now(timezone.utc).strftime('%Y%m%d')+'.jsonl')
+    with log.open('rb') as fh:
+        fh.seek(max(0,fh.seek(0,2)-262144))
+        latest=json.loads(fh.read().splitlines()[-1])
+    if not 0<=now-latest['at']<25:return
+    if len({str(r['account_id']) for r in latest['accounts']})!=len(latest['accounts']):return
+    candidates={str(r['account_id']) for r in latest['accounts'] if str(r['account_id']) in ROLLOUT and can_drain(r,now)}
+    done=state.setdefault('v4_retired',[])
+    if not candidates.difference(done):return
+    for i in range(16):
+        path=pool/f'health-slot-{i}.json'
+        h=read(path)
+        if (h.get('state')!='UNCONFIRMED' or h.get('execution_enabled') is not False or
+            h.get('code_digest') not in FROM_VERSIONS or not 0<=now-h['at']<8):continue
+        pid=h['pid']
+        if type(pid)!=int or pid<=0:continue
+        exe=run("$p=@(Get-CimInstance Win32_Process -Filter \"ParentProcessId="+str(pid)+" AND Name='terminal64.exe'\");if($p.Count -eq 1){$p[0].ExecutablePath}")
+        ids=[a for a in candidates.difference(done) if Path(exe)==pool/'MainExecutorTerminals'/ROLLOUT[a]/'Terminal'/'terminal64.exe']
+        if len(ids)!=1:continue
+        ident=ids[0]
+        marker=pool/f'runtime.json.executor-slot-{i}.json'
+        if marker.is_symlink() or path.is_symlink() or marker.resolve()!=marker or path.resolve()!=path:continue
+        token=h['slot_generation']
+        if not isinstance(token,str) or not token:continue
+        current=read(path)
+        if any(current.get(k)!=h[k] for k in ('state','execution_enabled','pid','slot_generation','code_digest')):continue
+        stamp=time.time()
+        if not 0<=stamp-current['at']<8 or not 0<=stamp-latest['at']<25:continue
+        if read(pointer).get('manifest_sha256')!=EXPECTED['manifest_sha256']:return
+        if read(marker)!={'token':token,'retired':False}:continue
+        # Use the pool's generation fence. No force-stop, no restart of a terminal.
+        temp=marker.with_name(marker.name+'.'+secrets.token_hex(12)+'.tmp')
+        try:
+            with temp.open('xb') as f:f.write(json.dumps(dict(token=token,retired=True)).encode())
+            if read(marker)!={'token':token,'retired':False} or read(path)!=current:return
+            if not can_drain(next(r for r in latest['accounts'] if str(r['account_id'])==ident),time.time()):return
+            if read(pointer).get('manifest_sha256')!=EXPECTED['manifest_sha256']:return
+            os.replace(temp,marker)
+        finally:temp.unlink(missing_ok=True)
+        done.append(ident)
+        history.append(str(int(stamp))+' VERSION_HANDOVER_REQUESTED '+ident)
+        return
+
 def tick(recover=False,job=None):
     import msvcrt
     with (ROOT/'guardian.lock').open('a+b') as lock:
@@ -154,6 +219,9 @@ def tick(recover=False,job=None):
         p=ROOT/'guardian-state.json';state=read(p)
         history=state.get('history',[])
         if recover:recover_services(stats,state,history,job)
+        if recover and job is None:
+            try:pending_handover(state,history,now)
+            except Exception as e:stats['alerts'].append('VERSION_CHECK_'+type(e).__name__)
         stats['actions']=history[-12:]
         state.update(history=history[-12:],last=stats)
         store(p,state)
