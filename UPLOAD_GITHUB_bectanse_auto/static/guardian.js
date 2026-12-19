@@ -16,7 +16,7 @@ document.querySelectorAll('[data-pane],[data-open]').forEach(b=>b.onclick=()=>op
 let report,ref=0,inFlight=false,readAt=0;
 const wait='Indisponible';
 function render(d){
- const v=d.vps||{},now=Date.now()/1000,age=now-d.at,old=preview||!(age>=0&&age<=30),hostOld=preview||!(now-v.at>=0&&now-v.at<100);
+ const v=d.vps||{},now=Date.now()/1000,age=now-d.at,old=preview||!(age>=0&&age<=30),hostOld=preview||!(now-v.at>=0&&now-v.at<270);
  const rows=d.rows||[],fresh=r=>r.observed&&d.at>=r.observed&&d.at-r.observed<=30&&r.expires>d.at;
  const can=r=>fresh(r)&&r.entry&&r.until>d.at,live=r=>can(r)&&r.manage&&r.active;
  const values=[rows.filter(fresh).length,rows.filter(r=>r.confirmed).length,rows.filter(can).length,rows.filter(r=>r.until>d.at).length,rows.filter(live).length];
@@ -71,9 +71,8 @@ function render(d){
  }
  for(const x of d.backups||[])pair($('archive'),x.name,x.status,'',x.note);
  if(!d.backups?.length)$('archive').textContent='Aucun inventaire récent transmis. Ne pas en déduire une absence de sauvegardes.';
- for(const title of ['Redémarrage sécurisé','Récupérer les workers défaillants','Reconnecter les comptes éligibles','Synchroniser les symboles','Réévaluer les autorisations']){
-   pair($('commands'),title,'Indisponible depuis le web')
- }
+ const restart=el('button','Redémarrage sécurisé');restart.type='button';restart.disabled=$('heal').disabled;restart.onclick=()=>confirm(0,'RESTART');
+ pair($('commands'),'Services Windows',restart,'','Relance uniquement les tâches autorisées et arrêtées. Aucun arrêt forcé.');
  report={releve:time(d.at),vps:time(v.at),version:d.version,mesures:v,comptes:values,incidents:[...groups].map(([code,list])=>({code,nombre:list.length,action:advice[code]})),journal:d.events};
 }
 async function refresh(){
@@ -84,12 +83,13 @@ async function refresh(){
 }
 $('close').onclick=()=>$('detail').close();
 $('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.download='bectanse-incident.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-function confirm(refId){ref=refId;$('target').textContent=refId?$('who').textContent:'Tous les comptes éligibles en défaut';$('confirm').showModal()}
+let mode='RECOVER';
+function confirm(refId,action='RECOVER'){mode=action;ref=refId;$('target').textContent=refId?$('who').textContent:mode==='RESTART'?'Relancer uniquement les services arrêtés et vérifiés':'Services arrêtés et préparations éligibles en défaut';$('confirm').showModal()}
 $('single').onclick=()=>{$('detail').close();confirm(ref)};$('heal').onclick=()=>confirm(0);$('cancel').onclick=()=>$('confirm').close();
 $('submit').onclick=async()=>{
  if($('heal').disabled||Date.now()-readAt>30000)return;
  $('submit').disabled=true;
- try{const res=await fetch('/admin/api/vps/recover',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':document.querySelector('meta[name=csrf-token]').content},body:JSON.stringify({ref,confirm:true,nonce:crypto.randomUUID().replaceAll('-','')})});if(!res.ok)throw Error();const data=await res.json();$('feedback').textContent=data.queued+' préparation(s) relancée(s). Vérification au prochain relevé.'}
+ try{const res=await fetch('/admin/api/vps/recover',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':document.querySelector('meta[name=csrf-token]').content},body:JSON.stringify({ref,mode,confirm:true,nonce:crypto.randomUUID().replaceAll('-','')})});if(!res.ok)throw Error();const data=await res.json();$('feedback').textContent=(data.maintenance?'Demande transmise au VPS. Consulter le journal au prochain cycle. ':'')+data.queued+' préparation(s) en file.'}
  catch{$('feedback').textContent='Résultat non confirmé. Consulter les journaux avant toute nouvelle commande.'}
  finally{$('confirm').close();$('submit').disabled=false;refresh()}
 };

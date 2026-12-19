@@ -63,7 +63,13 @@ def ingest(c,data):
     c.run("""INSERT INTO copy_guardian_samples(at,payload) VALUES(:t,CAST(:p AS jsonb))
       ON CONFLICT(singleton) DO UPDATE SET at=excluded.at,payload=excluded.payload
       WHERE copy_guardian_samples.at<excluded.at""",t=stamp,p=json.dumps(clean))
-    return {'received':True}
+    # Claim exactly once. A lost response must never replay maintenance.
+    job=c.run("""UPDATE copy_admin_events SET action=replace(action,'PENDING','DISPATCHED')
+        WHERE id=(SELECT id FROM copy_admin_events WHERE action IN
+        ('GUARDIAN_PENDING_RECOVER','GUARDIAN_PENDING_RESTART')
+        AND created_at>NOW()-interval '6 minutes' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
+        RETURNING action,target""")
+    return {'received':True,'job':dict(mode=job[0][0].split('_')[-1],id=job[0][1]) if job else None}
 
 def overview(c):
     result=accounts(c)
@@ -75,9 +81,10 @@ def overview(c):
     return result
 
 def healthy(sample):
-    return 0<=time.time()-sample.get("at",0)<90 and not sample.get("alerts") and len(sample.get("tasks",[]))==7 and all(t.endswith(" 4") for t in sample["tasks"])
+    return 0<=time.time()-sample.get("at",0)<270 and len(sample.get("tasks",[]))==7
 
-def wake(c,actor,ref,nonce):
+def wake(c,actor,ref,nonce,mode="RECOVER"):
+    if mode not in ("RECOVER","RESTART") or mode=="RESTART" and ref:raise ValueError("BAD_MODE")
     if type(ref)!=int or ref<0 or not isinstance(nonce,str) or not re.fullmatch('[0-9a-f]{32}',nonce):
         raise ValueError('INVALID_REQUEST')
     key=hashlib.sha256(nonce.encode()).hexdigest()[:32]
@@ -87,6 +94,11 @@ def wake(c,actor,ref,nonce):
                     AND (target=:id OR created_at>NOW()-interval '60 seconds') LIMIT 1""",id=key):
             raise ValueError('ALREADY_REQUESTED')
         c.run("INSERT INTO copy_admin_events(action,target,actor)VALUES('GUARDIAN_REQUEST',:id,:actor)",id=key,actor=actor)
+        if not ref:
+            if c.run("""SELECT 1 FROM copy_admin_events WHERE action IN ('GUARDIAN_PENDING_RECOVER','GUARDIAN_PENDING_RESTART')
+                     AND created_at>NOW()-interval '6 minutes' LIMIT 1"""):raise ValueError("BUSY")
+            c.run("INSERT INTO copy_admin_events(action,target,actor)VALUES(:a,:id,:actor)",a='GUARDIAN_PENDING_'+mode,id=key,actor=actor)
+            if mode=="RESTART":return {'queued':0,'maintenance':True}
         cursor=0
         queued=[]
         while True:
@@ -96,7 +108,7 @@ def wake(c,actor,ref,nonce):
             if nxt is None or ref and selected:break
             cursor=nxt
         c.run("INSERT INTO copy_admin_events(action,target,actor)VALUES(:a,:id,:actor)",a='GUARDIAN_QUEUED_'+str(len(queued)),id=key,actor=actor)
-        return {'queued':len(queued)}
+        return {'queued':len(queued),'maintenance':not ref}
     finally:c.run('SELECT pg_advisory_unlock(191219,506)')
 
 def register(app,service,secure):
@@ -117,11 +129,11 @@ def register(app,service,secure):
     @secure
     def guardian_recover():
         body=request.get_json(silent=True)
-        if app.config.get('GUARDIAN_FIXTURE') or not app.config.get('GUARDIAN_COMMANDS',True) or not isinstance(body,dict) or set(body)!={'ref','nonce','confirm'} or body['confirm'] is not True:
+        if app.config.get('GUARDIAN_FIXTURE') or not app.config.get('GUARDIAN_COMMANDS',True) or not isinstance(body,dict) or set(body)!={'ref','nonce','confirm','mode'} or body['confirm'] is not True:
             return jsonify(ok=False),403
         c=service.get_conn()
         try:
             sample=c.run('SELECT payload FROM copy_guardian_samples WHERE singleton')
             if not sample or not healthy(decoded(sample[0][0])):return jsonify(ok=False),409
-            return jsonify(wake(c,'admin-'+hashlib.sha256(session['copy_admin_csrf'].encode()).hexdigest()[:12],body['ref'],body['nonce']))
+            return jsonify(wake(c,'admin-'+hashlib.sha256(session['copy_admin_csrf'].encode()).hexdigest()[:12],body['ref'],body['nonce'],body['mode']))
         finally:c.close()
