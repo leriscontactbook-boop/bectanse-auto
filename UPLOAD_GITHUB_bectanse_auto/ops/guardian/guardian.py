@@ -90,6 +90,27 @@ if($s.GetFolder('\').GetTask('NAME').State -ne 4){throw 'unconfirmed'}
 'RUNNING'
 """.replace('NAME',name).replace('PIN',xml).replace('SCRIPT',path))
 
+def service_evidence(name,started,now):
+    master=ROOT.parent/'CopyPilot'/'ReadOnly4264'
+    files={'BectanseFleetCopyProof':ROOT/'task-health.json',
+           'BectanseGlobalCopyHealth':HEALTH/'latest.json',
+           'BectanseCopyMasterRead4264':master/'health.json',
+           'BectanseAcademyMasterTelemetry4264':master/'academy-dashboard-health.json'}
+    row=read(files[name])
+    at=row.get('at',0)
+    if name=='BectanseFleetCopyProof':
+        ok=row.get('state')=='CHECKED' and row.get('coverage_complete') is True
+    elif name=='BectanseGlobalCopyHealth':
+        ok=bool(row.get('workers')) and not row.get('errors')
+    elif name=='BectanseCopyMasterRead4264':
+        at=row.get('observed_at',0)
+        ok=row.get('state')=='OBSERVING' and row.get('native_identity') is True and row.get('native_reconciled') is True
+    else:
+        try:at=datetime.fromisoformat(row['utc'].replace('Z','+00:00')).timestamp()
+        except (KeyError,TypeError,ValueError,AttributeError):return False
+        ok=row.get('state')=='REPORTING' and not row.get('reason')
+    return ok and type(at) in (int,float) and started<at<=now and now-at<(150 if name=='BectanseFleetCopyProof' else 60)
+
 def recover_services(stats,state,history,job):
     now=stats['at']
     key='AUTO' if not job else job['id'][:10]
@@ -97,7 +118,18 @@ def recover_services(stats,state,history,job):
     found=False
     for name in ALLOWED:
         if name+' 4' in stats['tasks']:
-            state.pop(name,None)
+            prior=state.get(name,{})
+            if prior:
+                since=prior.get('requested',prior.get('start',now))
+                if service_evidence(name,since,now):
+                    if not prior.get('verified'):history.append(str(int(now))+' '+prior.get('key',key)+' '+name+' VERIFIED')
+                    if now-since>=600:state.pop(name,None)
+                    else:prior['verified']=True
+                elif now-since>90:
+                    stats['alerts'].append(name+'_OUTPUT_MISSING')
+                    if not prior.get('warned'):
+                        history.append(str(int(now))+' '+prior.get('key',key)+' '+name+' NO_NEW_OUTPUT')
+                        prior['warned']=True
             continue
         if name+' 3' not in stats['tasks']:continue
         found=True
@@ -109,7 +141,9 @@ def recover_services(stats,state,history,job):
             try:event=ensure_service(name)
             except Exception as e:event='REFUSED_'+type(e).__name__
         history.append(str(int(now))+' '+key+' '+name+' '+event)
-        if event=='RUNNING':break
+        if event=='RUNNING':
+            state[name].update(requested=now,key=key,warned=False,verified=False)
+            break
     if job and not found:history.append(str(int(now))+' '+key+' NO_STOPPED_SERVICE')
 
 def tick(recover=False,job=None):
