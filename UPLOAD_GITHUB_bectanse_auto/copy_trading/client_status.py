@@ -113,7 +113,9 @@ def status(conn,code,*,reset_objective_latch=True):
     activation_expired=control.get('activation_expired') is True
     consent_confirmed=carries_confirmation(conn,code,control,a,v,p)
     requested=control.get('desired')=='ACTIVE'
-    result.update(activation_confirmed=consent_confirmed,copy_requested=requested)
+    from .native_confirmation import confirmed
+    result.update(activation_confirmed=confirmed(conn,code,a,v,p,consent_confirmed),
+                  copy_requested=requested)
     pending_message='Activation enregistrée. Le moteur prépare la connexion MT5.'
     # Historical risk latch must remain visible even while desired=STOPPED.
     from .protection_recheck import can_recheck,current_latch
