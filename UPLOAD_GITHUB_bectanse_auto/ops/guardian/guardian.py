@@ -8,7 +8,7 @@ TASKS=('BectanseGlobalCopyHealth','BectanseFleetCopyProof','BectanseCopyRealExec
 PINS={'BectanseGlobalCopyHealth':(HEALTH/'monitor.py','62f15d5ddcb4d4a46ea9820d998468d78cea78ec9805f4aa9fab5dfa006e6d75')}
 PS=r'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
 def run(script):
-    return subprocess.check_output([PS,'-NonInteractive','-NoProfile','-Command',"$ErrorActionPreference='Stop';"+script],timeout=35,text=True,stderr=subprocess.DEVNULL).strip()
+    return subprocess.check_output([PS,'-NonInteractive','-NoProfile','-Command',"$ErrorActionPreference='Stop';"+script],timeout=55,text=True,stderr=subprocess.DEVNULL).strip()
 def read(p):
     try:return json.loads(p.read_bytes())
     except (ValueError,OSError):return {}
@@ -18,17 +18,27 @@ def store(p,d):
 def capture():
     # No external input is ever interpolated in a PowerShell expression.
     stats=json.loads(run("""
-$os=Get-CimInstance Win32_OperatingSystem
+
 $sch=New-Object -ComObject Schedule.Service
 $sch.Connect()
 $folder=$sch.GetFolder('\\')
 $names=@('"""+"','".join(TASKS)+"""')
 $states=@(foreach($n in $names){try{$n+' '+$folder.GetTask($n).State}catch{$n+' unknown'}})
 $services=@(Get-Service -Name Schedule,Winmgmt,EventLog|ForEach-Object{$_.Name+' '+$_.Status})
-[ordered]@{tasks=$states;services=$services;mt5=@(Get-Process terminal64 -ErrorAction SilentlyContinue).Count;
-cpu=(Get-CimInstance Win32_Processor|Measure-Object LoadPercentage -Average).Average;
-ram=[math]::Round(100*(1-$os.FreePhysicalMemory/$os.TotalVisibleMemorySize),1);
-uptime=[int]((Get-Date)-$os.LastBootUpTime).TotalSeconds}|ConvertTo-Json -Compress"""))
+[ordered]@{tasks=$states;services=$services;mt5=@(Get-Process terminal64 -ErrorAction SilentlyContinue).Count
+}|ConvertTo-Json -Compress"""))
+    kernel=ctypes.windll.kernel32
+    def times():
+        values=[ctypes.c_ulonglong() for _ in range(3)]
+        if not kernel.GetSystemTimes(*(ctypes.byref(v) for v in values)):raise OSError()
+        return [v.value for v in values]
+    a=times();time.sleep(0.5);b=times()
+    idle,k,u=[y-x for x,y in zip(a,b)]
+    memory=(ctypes.c_ulonglong*8)()
+    memory[0]=ctypes.sizeof(memory)
+    if not kernel.GlobalMemoryStatusEx(ctypes.byref(memory)):raise OSError()
+    kernel.GetTickCount64.restype=ctypes.c_ulonglong
+    stats.update(cpu=round(100*(1-idle/(k+u)),1) if k+u else None,ram=memory[0]>>32,uptime=kernel.GetTickCount64()//1000)
     now=time.time();disk=shutil.disk_usage('C:/')
     stats.update(at=now,disk=round(100*disk.used/disk.total,1),alerts=[],actions=[])
     health=read(HEALTH/'latest.json')
@@ -99,13 +109,64 @@ def tick(recover=False):
         store(p,state)
         return stats
 
+"""Read-only server copy proofs. Never sends an MT5 or account-control command."""
+import ctypes,hashlib,hmac,json,os,secrets,time,urllib.request
+from ctypes import wintypes
+from datetime import datetime,timezone
+from pathlib import Path
+ROOT=Path(__file__).parent
+ENDPOINT='/internal/copy/real/guardian'
+CREDENTIALS=Path(r'C:\Bectanse\TargetCopyFollowup20261213\credentials.dpapi')
+
+class Blob(ctypes.Structure):
+    _fields_=[('size',wintypes.DWORD),('data',ctypes.POINTER(ctypes.c_ubyte))]
+
+def credentials():
+    raw=CREDENTIALS.read_bytes();buffer=ctypes.create_string_buffer(raw)
+    source=Blob(len(raw),ctypes.cast(buffer,ctypes.POINTER(ctypes.c_ubyte)));dest=Blob()
+    crypt=ctypes.WinDLL('crypt32',use_last_error=True);kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+    crypt.CryptUnprotectData.argtypes=[ctypes.POINTER(Blob),ctypes.c_void_p,ctypes.c_void_p,ctypes.c_void_p,ctypes.c_void_p,wintypes.DWORD,ctypes.POINTER(Blob)]
+    crypt.CryptUnprotectData.restype=wintypes.BOOL
+    kernel.LocalFree.argtypes=[ctypes.c_void_p];kernel.LocalFree.restype=ctypes.c_void_p
+    if not crypt.CryptUnprotectData(ctypes.byref(source),None,None,None,None,0,ctypes.byref(dest)):
+        raise RuntimeError('FLEET_CREDENTIAL_UNAVAILABLE')
+    try:return json.loads(ctypes.string_at(dest.data,dest.size))
+    finally:
+        ctypes.memset(dest.data,0,dest.size);kernel.LocalFree(dest.data)
+
+def atomic(path,data):
+    temp=path.with_suffix('.tmp');temp.write_text(json.dumps(data,separators=(',',':'),allow_nan=False));os.replace(temp,path)
+
+def transmit(stats):
+    c=credentials();origin=c['url'].rstrip('/')
+    if origin!='https://bectanse-auto.up.railway.app':raise ValueError('FLEET_ORIGIN_CHANGED')
+    stamp=str(int(time.time()));nonce=secrets.token_hex(24)
+    body=json.dumps({'worker_id':c['node'],'sample':stats},separators=(',',':')).encode()
+    canonical='\n'.join(('POST',ENDPOINT,stamp,nonce,hashlib.sha256(body).hexdigest())).encode()
+    headers={'Content-Type':'application/json','X-MT5-Worker-ID':c['node'],'X-MT5-Timestamp':stamp,'X-MT5-Nonce':nonce,'X-MT5-Signature':hmac.new(c['secret'].encode(),canonical,hashlib.sha256).hexdigest()}
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,*args,**kwargs):return None
+    opener=urllib.request.build_opener(NoRedirect())
+    with opener.open(urllib.request.Request(origin+ENDPOINT,data=body,headers=headers),timeout=45) as response:
+        raw=response.read(4*1024*1024+1)
+    if len(raw)>4*1024*1024:raise ValueError('FLEET_RESPONSE_LIMIT')
+    if json.loads(raw).get('received') is not True:raise ValueError('NOT_ACCEPTED')
+
 if __name__=='__main__':
     if len(sys.argv)!=2 or sys.argv[1] not in ('check','recover','restart','auto'):raise SystemExit(2)
     cmd=sys.argv[1]
     if cmd in ('restart','recover') and input('Confirmer la reprise des sondes avec OUI : ')!='OUI':raise SystemExit(1)
     if cmd=='restart':print('Redemarrage general interdit. Seule une sonde arretee et verifiee peut etre relancee.')
-    result=tick(cmd!='check')
-    print(json.dumps(result,indent=2))
+    try:result=tick(cmd!='check')
+    except Exception as exc:
+        store(ROOT/'guardian-failure.json',dict(at=time.time(),error=type(exc).__name__))
+        raise
+    if cmd=='auto':
+        try:transmit(result);delivery='RECEIVED'
+        except Exception as exc:delivery=type(exc).__name__+str(getattr(exc,'code',''))
+        store(ROOT/'guardian-delivery.json',dict(at=time.time(),delivery=delivery))
+        print(delivery)
+    else:print(json.dumps(result,indent=2))
     if cmd in ('restart','recover') and result['actions'] and result['actions'][-1].endswith('REQUESTED'):
         print('Demande transmise. Verification du nouveau releve.');time.sleep(22)
         print(json.dumps(tick(),indent=2))
