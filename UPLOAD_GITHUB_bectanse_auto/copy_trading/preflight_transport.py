@@ -59,8 +59,21 @@ def _preserves_scope(c, member, current_qualification, bundle, proof):
     # A closed market must not veto an independent, already approved pair.
     # Never shrink a live release or change any retained contract or limit.
     # This runs inside the member lock at upload, staging and installation.
-    if not all(before.get(symbol)==policy for symbol,policy in after.items()):
-        return False
+    # unpack() independently validates the signed native pair. A disjoint
+    # session (e.g. weekend BTC) may replace an expired, flat scope only.
+    # Never remap an installed source or reuse a target for another source.
+    installed_targets={target for target, _ in before.values()}
+    targets=set()
+    for symbol, (target, limits) in after.items():
+        if target in targets:
+            return False
+        targets.add(target)
+        if symbol in before:
+            if before[symbol] != (target, limits):
+                return False
+        elif (target in installed_targets or
+              not all(limits == prior for _, prior in before.values())):
+            return False
     if (proof.get('member_code')!=member or any(proof.get(k) is None or
             old_proof.get(k)!=proof[k] for k in ('account_id','configuration_digest','master')) or
             old_proof['target_review']['identity']!=proof['target_review']['identity']):
