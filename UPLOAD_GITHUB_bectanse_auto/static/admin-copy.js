@@ -14,17 +14,20 @@
   const date=v=>v?new Date(v).toLocaleString('fr-FR',{timeZone:'Europe/Paris'}):'Aucune connexion reçue';
   function el(tag,value,cls){const n=document.createElement(tag);if(value!==undefined)n.textContent=String(value);if(cls)n.className=cls;return n;}
   function message(value,id='message'){const n=$(id);n.textContent=value;n.hidden=!value;}
+  let failed=0, generation=0, pendingRead=false, lastGood=0, nextRead=0, offline=false;
   async function api(path,body){
+    if(body&&offline)throw new Error('Actualisez les données avant toute modification.');
+    if(body)generation++;
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
     try{
       const r=await fetch('/admin/api/copy-trading'+path,{signal:controller.signal,method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json','X-CSRF-Token':csrf}:{},body:body?JSON.stringify(body):undefined});
-      const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.message||d.error||'Impossible de charger les comptes.');return d;
+      if(!path&&r.status===403){location.reload();throw new Error('Session expirée');}const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.message||d.error||'Impossible de charger les comptes.');return d;
     }catch(error){if(error.name==='AbortError')throw new Error('Le serveur tarde à répondre. L’état sera revérifié automatiquement.');throw error;}
-    finally{clearTimeout(timer);}
+    finally{clearTimeout(timer);if(body)generation++;}
   }
   function refreshSwitch(){for(const b of $('detail-copy-switch').querySelectorAll('button'))b.disabled=preview||busy;}
 
-  function showMaster(){if(!state)return;const m=state.master||{},form=$('master-form');for(const name of ['alias','login','server','environment'])form.elements[name].value=m[name]||(name==='environment'?'DEMO':'');form.elements.password.value='';form.dataset.revision=m.revision||0;form.elements.password.required=!m.has_password;form.querySelector('[type="submit"]').disabled=preview||busy;$('password-help').textContent=m.has_password?'Mot de passe enregistré. Laissez vide pour le conserver.':'Le mot de passe est chiffré et n’est jamais affiché.';message(preview?'Aperçu local : l’enregistrement n’est pas disponible.':'','form-message');$('master-dialog').showModal();}
+  function showMaster(){if(!state||offline)return;const m=state.master||{},form=$('master-form');for(const name of ['alias','login','server','environment'])form.elements[name].value=m[name]||(name==='environment'?'DEMO':'');form.elements.password.value='';form.dataset.revision=m.revision||0;form.elements.password.required=!m.has_password;form.querySelector('[type="submit"]').disabled=preview||busy;$('password-help').textContent=m.has_password?'Mot de passe enregistré. Laissez vide pour le conserver.':'Le mot de passe est chiffré et n’est jamais affiché.';message(preview?'Aperçu local : l’enregistrement n’est pas disponible.':'','form-message');$('master-dialog').showModal();}
   function identity(name,role,master){const td=el('td'),wrap=el('div',undefined,'account-name'),icon=el('span',master?'':'','account-symbol'),label=el('div');label.append(el('strong',name),el('small',role));wrap.append(icon,label);td.append(wrap);return td;}
   function cell(value,cls){return el('td',value??'—',cls);}
   function status(value,cls){const td=el('td');td.append(el('span',value,'status '+(cls||'')));return td;}
@@ -126,7 +129,7 @@
       'État client':copyLabel(row),
       'Préparation serveur':preparationLabel(row),
       'Motif':confirmationLabel(row),
-      'Connexion':o.connected?'MT5 connecté':real?'Dernier relevé MT5 ancien':'Premier relevé MT5 attendu',
+      'Connexion':offline||row.lastKnown?'Dernières données connues':o.connected?'MT5 connecté':real?'Dernier relevé MT5 ancien':'Premier relevé MT5 attendu',
       'Disponibilité de la copie':preparationLabel(row),
       'Confirmation du compte':confirmationLabel(row),
       'Demande du membre':c.desired==='ACTIVE'?'ON demandé (membre ou administrateur)':'OFF',
@@ -304,13 +307,13 @@
   function visibleRows(){
     const q=$('search').value.toLowerCase(),filter=$('filter').value;
     const predicate=view==='requests'?r=>r.requested&&r.decision==='PENDING':scopes.find(x=>x[0]===scope)[2];
-    return state.followers.filter(r=>predicate(r)&&(filter==='ALL'||r.decision===filter)&&[r.name,r.email,r.account,r.server].join(' ').toLowerCase().includes(q));
+    return state.followers.filter(r=>(predicate(r)||(view==='accounts'&&scope==='connected'&&r.wasConnected))&&(filter==='ALL'||r.decision===filter)&&[r.name,r.email,r.account,r.server].join(' ').toLowerCase().includes(q));
   }
   // Administrative consent survives recovery; execution is never inferred from it.
   const confirmationLabel=row=>row.onboarding?.activation_confirmed===true?'CONFIRMÉ':'NON CONFIRMÉ';
   function copyIsActive(row){
     const o=row.onboarding;
-    return !!o && o.activation_confirmed===true && o.execution_enabled===true
+    return !offline&&!row.lastKnown&&!!o && o.activation_confirmed===true && o.execution_enabled===true
       && (o.copy_requested ?? (o.control?.desired==='ACTIVE'))===true;
   }
   const preparationLabel=row=>copyIsActive(row)?'COPIE ACTIVE':confirmationLabel(row);
@@ -323,7 +326,7 @@
   const percent=v=>v===null||v===undefined?'—':Number(v).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
   const metricKeys=['balance','equity','equity_percent','evolution_percent','positions','open_pnl','daily','weekly','monthly','total','deposits','withdrawals','credit','adjustments','observed_at'];
   const metricHelp={equity_percent:'P&L ouvert, swaps inclus ÷ solde × 100. Crédits exclus du dénominateur.',evolution_percent:'P&L net réalisé ÷ dépôts nets × 100, sur l’historique disponible. Affiché uniquement si le solde est réconcilié et les dépôts nets positifs.',total:'P&L net de trading sur l’historique disponible, frais et swaps inclus. Dépôts, retraits et crédits exclus.',credit:'Crédit ou bonus actuel accordé par le courtier : ce n’est pas un gain.',adjustments:'Corrections et mouvements non classés comme trading, dépôts ou crédits.'};
-  function statValues(r){const s=r.statistics||{};return metricKeys.map(k=>k==='positions'?r.open_positions??'—':k==='observed_at'?s.observed_at?date(s.observed_at)+(s.fresh?' · récent':' · ancien'):'Non disponible':k.endsWith('_percent')?percent(s[k]):money(s[k],s));}
+  function statValues(r){const s=r.statistics||{};return metricKeys.map(k=>k==='positions'?r.open_positions??'—':k==='observed_at'?s.observed_at?date(s.observed_at)+(s.fresh&&!offline&&!r.lastKnown?' · récent':' · ancien'):'Non disponible':k.endsWith('_percent')?percent(s[k]):money(s[k],s));}
   function statCells(r){const s=r.statistics||{};return statValues(r).map((v,i)=>{const k=metricKeys[i],signed=['open_pnl','equity_percent','evolution_percent','daily','weekly','monthly','total'].includes(k),n=cell(v,'numeric '+(signed&&s[k]>0?'positive':signed&&s[k]<0?'negative':''));if(metricHelp[k])n.title=metricHelp[k];if(k==='total'&&!s.history_complete)n.title+=' Historique limité ou non réconcilié : le total ne garantit pas toute la vie du compte.';return n;});}
   function renderFinancials(row){let journalButton=$('detail-journal');if(!journalButton){journalButton=el('button','Voir le journal complet','secondary');journalButton.id='detail-journal';journalButton.type='button';$('detail-financials').before(journalButton);}journalButton.disabled=!row.account_id;journalButton.onclick=()=>window.openClientJournal(row);const box=$('detail-financials');box.replaceChildren();statValues(row).forEach((v,i)=>{const line=el('div');line.append(el('dt',columns[9+i]),el('dd',v));box.append(line);});}
   function render(){
@@ -350,21 +353,33 @@
     }else if(scope==='ready'){
       scopeDescription='Un compte prêt peut encore attendre la confirmation du moteur.';
     }
+    if(offline)scopeDescription='Consultation interrompue. Derniers compteurs connus le '+date(lastGood*1000)+'. État actuel du moteur inconnu.';
     $('scope-description').textContent=scopeDescription;
     $('scope-description').hidden=!scopeDescription;
-    const rows=visibleRows();page=Math.min(page,Math.max(0,Math.ceil(rows.length/pageSize)-1));const pageRows=rows.slice(page*pageSize,(page+1)*pageSize);$('accounts').replaceChildren();
+    const rows=visibleRows();page=Math.min(page,Math.max(0,Math.ceil(rows.length/pageSize)-1));const pageRows=rows.slice(page*pageSize,(page+1)*pageSize);const table=$('accounts'),nextRows=[];
+    const existing=new Map(Array.from(table.children,n=>[n.dataset.key,n]));
+    function rowFor(key,data){
+      const fingerprint=JSON.stringify([data,offline,preview]);
+      const old=existing.get(key);
+      if(old&&old.fingerprint===fingerprint){nextRows.push(old);return null;}
+      const tr=el('tr',undefined,key==='master'?'master-row':data.connected?'follower':'');
+      tr.dataset.key=key;tr.fingerprint=fingerprint;nextRows.push(tr);return tr;
+    }
     const m=state.master,q=$('search').value.toLowerCase();
     const showMasterRow=view==='accounts'&&m&&['connected','all'].includes(scope)&&$('filter').value==='ALL'&&!q;
     if(showMasterRow){
-      const tr=el('tr',undefined,'master-row');
-      tr.append(identity(m.alias,'Maître · '+(m.environment==='DEMO'?'Démo':'Réel'),true),status(m.online?'MT5 connecté':'Données indisponibles',m.online?'good':'pending'),cell('—'),cell('—'),cell('—'),cell(m.server),cell(m.login),cell('MT5'),cell('—'),...statCells(m),manage('Configurer',showMaster));$('accounts').append(tr);
+      const tr=rowFor('master',m);if(tr)
+      tr.append(identity(m.alias,'Maître · '+(m.environment==='DEMO'?'Démo':'Réel'),true),status(offline||m.lastKnown?'Dernières données connues':m.online?'MT5 connecté':'Données indisponibles',!offline&&!m.lastKnown&&m.online?'good':'pending'),cell('—'),cell('—'),cell('—'),cell(m.server),cell(m.login),cell('MT5'),cell('—'),...statCells(m),manage('Configurer',showMaster));
     }
     for(const r of pageRows){
-      const tr=el('tr',undefined,r.connected?'follower':'');
-      tr.append(identity(r.name,r.onboarding?copyLabel(r):((r.connected?'Compte connecté':r.version===null?'Membre enregistré':'Compte membre')+' · '+(decisions[r.decision]||'À examiner')),false),status(r.onboarding?.connected?'MT5 connecté':r.connection_label||'À vérifier',(r.onboarding?.connected??r.connected)?'good':'pending'),cell(r.membership_label||'À vérifier'),status(copyLabel(r),(r.onboarding?.execution_enabled??r.copy_ready)?'good':'pending'),cell(preparationLabel(r)),cell(r.server),cell(r.account),cell(r.statistics?.platform||'MT5'),cell(r.settings.mode_risque==='Lot par symbole'?'Par symbole':r.settings.lots),...statCells(r),manage('Gérer',()=>showDetails(r)));
+      const tr=rowFor('member:'+r.code,r);if(!tr)continue;
+      tr.append(identity(r.name,r.onboarding?copyLabel(r):((r.connected?'Compte connecté':r.version===null?'Membre enregistré':'Compte membre')+' · '+(decisions[r.decision]||'À examiner')),false),status(offline||r.lastKnown?'Dernières données connues':r.onboarding?.connected?'MT5 connecté':r.connection_label||'À vérifier',!offline&&!r.lastKnown&&(r.onboarding?.connected??r.connected)?'good':'pending'),cell(r.membership_label||'À vérifier'),status(copyLabel(r),(r.onboarding?.execution_enabled??r.copy_ready)?'good':'pending'),cell(preparationLabel(r)),cell(r.server),cell(r.account),cell(r.statistics?.platform||'MT5'),cell(r.settings.mode_risque==='Lot par symbole'?'Par symbole':r.settings.lots),...statCells(r),manage('Gérer',()=>showDetails(r)));
       const journalButton=el('button','Journal','secondary');journalButton.type='button';journalButton.disabled=!r.account_id;journalButton.addEventListener('click',()=>window.openClientJournal(r));tr.lastElementChild.append(journalButton);
-      const name=tr.querySelector('.account-name strong');name.tabIndex=0;name.setAttribute('role','button');name.addEventListener('click',()=>showDetails(r));name.addEventListener('keydown',e=>{if(e.key==='Enter')showDetails(r);});$('accounts').append(tr);
+      const name=tr.querySelector('.account-name strong');name.tabIndex=0;name.setAttribute('role','button');name.addEventListener('click',()=>showDetails(r));name.addEventListener('keydown',e=>{if(e.key==='Enter')showDetails(r);});
     }
+    const wanted=new Set(nextRows);
+    for(const n of Array.from(table.children))if(!wanted.has(n))n.remove();
+    nextRows.forEach((n,i)=>{if(table.children[i]!==n)table.insertBefore(n,table.children[i]||null);});
     $('empty').hidden=Boolean(rows.length);$('empty-title').textContent='Aucun compte dans cette catégorie';$('empty-description').textContent='Les autres comptes restent disponibles dans les onglets. Aucun membre n’a été supprimé.';$('empty-add').hidden=true;
     $('count').textContent=(rows.length?(page*pageSize+1)+'–'+(page*pageSize+pageRows.length):'0')+' sur '+rows.length+' membres filtrés · '+all.length+' membres au total';
     $('previous-page').disabled=page===0;$('next-page').disabled=(page+1)*pageSize>=rows.length;$('page-number').textContent='Page '+(page+1)+' / '+Math.max(1,Math.ceil(rows.length/pageSize));
@@ -372,13 +387,57 @@
     if(!state.events.length)$('events').append(el('p','Aucune action enregistrée.','activity-empty'));
     applyColumns();$('export').disabled=!rows.length;$('page-note').textContent=view==='activity'?'':'ON indique le choix du membre. La copie exige aussi une connexion et une autorisation valides. État actualisé automatiquement. P&L nets de frais et swaps, hors dépôts, retraits et crédits. Jour, semaine (lundi) et mois en heure de Paris. Équité % = P&L ouvert / solde. Évolution % = P&L réalisé / dépôts nets, si réconcilié. Total limité à l’historique disponible. Relevés MT5 toutes les 2 s environ, historique toutes les 5 s ; « ancien » au-delà de 15 s.';
   }
-  async function load(){if(loading)return;loading=true;$('refresh').disabled=true;try{state=await api('');render();if($('details').open){const current=state.followers.find(r=>r.code===selectedCode);$('detail-engine-state').textContent=current?copyLabel(current):'État du compte indisponible';if(current){syncDetailStatus(current);renderPositions(current);renderFinancials(current);}}$('updated').textContent='Actualisé à '+new Date().toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'});}catch(e){$('detail-engine-state').textContent='État du moteur indisponible';message(e.message);state=null;$('account-tabs').replaceChildren();$('scope-description').textContent='État indisponible : aucune connexion ne peut être confirmée.';$('accounts').replaceChildren();$('empty').hidden=false;$('empty-title').textContent='Comptes indisponibles';$('empty-description').textContent='Réessayez dans quelques instants.';$('empty-add').hidden=true;$('updated').textContent='Actualisation interrompue';$('count').textContent='—';$('configure-master').disabled=true;}finally{loading=false;$('refresh').disabled=false;if(state)$('configure-master').disabled=false;}}
+  function preserve(row,old){
+    if(!row||!old||row.server!==old.server||row.account_id!==old.account_id||row.login!==old.login||row.account!==old.account)return;
+    const prev=Date.parse(old.statistics?.observed_at),now=Date.parse(row.statistics?.observed_at);
+    if(!Number.isFinite(prev))return;
+    if(!Number.isFinite(now)||now<prev||((row.open_positions==null||!Array.isArray(row.positions))&&old.open_positions!=null)){
+      row.statistics={...old.statistics,fresh:false};row.positions=old.positions;row.open_positions=old.open_positions;
+      row.lastKnown=true;
+      row.wasConnected=old.wasConnected||old.onboarding?.connected||old.connected;
+    }
+  }
+  async function load(){
+    if(loading){pendingRead=true;return;}
+    loading=true;const seq=generation;$('refresh').disabled=true;
+    try{
+      const data=await api('');
+      if(seq!==generation){pendingRead=true;return;}
+      if(!Array.isArray(data.followers)||!Array.isArray(data.events)||data.followers.length!==data.total||
+        data.followers.some(r=>!r.code||!r.settings)||(!data.total&&state?.total)||
+        (state?.master&&!data.master)||!Number.isFinite(data.snapshot_at))throw new Error('Relevé incomplet');
+      if(lastGood>data.snapshot_at)throw new Error('Réponse antérieure');
+      const old=new Map((state?.followers||[]).map(r=>[r.code,r]));
+      for(const row of data.followers)preserve(row,old.get(row.code));
+      preserve(data.master,state?.master);
+      if(data.stale&&state)throw new Error('Serveur temporairement indisponible');
+      offline=!!data.stale;state=data;lastGood=data.snapshot_at;render();
+      if($('details').open){const r=state.followers.find(x=>x.code===selectedCode);
+        if(r){syncDetailStatus(r);renderPositions(r);renderFinancials(r);$('detail-engine-state').textContent=copyLabel(r);}}
+      if(offline)throw new Error('Relevé conservé');
+      failed=0;
+    }catch(error){
+      failed=Math.min(5,failed+1);offline=true;
+      if(state)render();
+      if($('details').open)$('detail-engine-state').textContent='Dernières données connues';
+    }finally{
+      $('updated').textContent=(offline?'Actualisation interrompue. Dernier relevé disponible le ':'Actualisé le ')+(lastGood?date(lastGood*1000):'aucun');
+      if(offline)$('scope-description').hidden=false;
+      if(offline&&!state)$('scope-description').textContent='Consultation interrompue. État actuel du moteur inconnu.';
+      if(offline&&!lastGood)$('updated').textContent='Données indisponibles. Nouvelle tentative automatique.';
+      $('configure-master').disabled=offline||preview;
+      loading=false;$('refresh').disabled=false;
+      nextRead=Date.now()+(failed?Math.min(30000,2000*2**failed):4000);
+      if(pendingRead){pendingRead=false;queueMicrotask(load);}
+    }
+  }
   document.querySelector('.table-scroll thead tr').replaceChildren(...columns.map(label=>el('th',label)));
   columns.forEach((label,index)=>{if(index===0||index===columns.length-1)return;const line=el('label'),input=el('input');input.type='checkbox';input.checked=!hiddenColumns.has(index);input.addEventListener('change',()=>{input.checked?hiddenColumns.delete(index):hiddenColumns.add(index);applyColumns();});line.append(input,document.createTextNode(label));$('column-options').append(line);});
   $('previous-page').addEventListener('click',()=>{page=Math.max(0,page-1);render();});
   $('next-page').addEventListener('click',()=>{page++;render();});
   $('export').addEventListener('click',exportAccounts);
-  $('master-form').addEventListener('submit',async event=>{event.preventDefault();if(busy||preview)return;busy=true;event.submitter.disabled=true;const data=Object.fromEntries(new FormData(event.target));data.revision=Number(event.target.dataset.revision||0);try{await api('/master',data);event.target.elements.password.value='';$('master-dialog').close();message('Compte maître enregistré. La connexion reste à vérifier.');await load();}catch(e){message(e.message,'form-message');}finally{busy=false;event.submitter.disabled=false;}});
+  $('master-form').addEventListener('submit',async event=>{event.preventDefault();if(busy||preview||offline)return;busy=true;event.submitter.disabled=true;const data=Object.fromEntries(new FormData(event.target));data.revision=Number(event.target.dataset.revision||0);try{await api('/master',data);event.target.elements.password.value='';$('master-dialog').close();message('Compte maître enregistré. La connexion reste à vérifier.');await load();}catch(e){message(e.message,'form-message');}finally{busy=false;event.submitter.disabled=false;}});
   document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{view=button.dataset.view;page=0;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b===button));$('search').value='';$('filter').value='ALL';render();}));
-  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.close).close()));$('configure-master').addEventListener('click',showMaster);$('empty-add').addEventListener('click',showMaster);$('search').addEventListener('input',()=>{page=0;render();});$('filter').addEventListener('change',()=>{page=0;render();});$('refresh').addEventListener('click',load);load();let refreshTick=0;setInterval(()=>{refreshTick++;if(!document.hidden&&!busy&&($('details').open||refreshTick%2===0))load();},1000);
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.close).close()));$('configure-master').addEventListener('click',showMaster);$('empty-add').addEventListener('click',showMaster);$('search').addEventListener('input',()=>{page=0;render();});$('filter').addEventListener('change',()=>{page=0;render();});$('refresh').addEventListener('click',load);load();setInterval(()=>{if(!document.hidden&&!busy&&!loading&&Date.now()>=nextRead)load();},1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy&&!loading)load();});
 })();

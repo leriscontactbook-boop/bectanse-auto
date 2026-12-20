@@ -127,7 +127,7 @@ def apply_snapshots(conn,master,followers,now=None):
                         prior[field]=stats[field]
                 continue
         if not fresh:
-            for k in ('open_pnl','equity_percent','evolution_percent'):stats[k]=None
+            row['lastKnown']=True
         row['statistics']=stats
-        row['positions']=item['positions'] if fresh else []
-        row['open_positions']=len(item['positions']) if fresh else None
+        row['positions']=item['positions']
+        row['open_positions']=len(item['positions'])

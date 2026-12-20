@@ -1,4 +1,6 @@
 """Admin control plane. Saving a master never connects it or starts execution."""
+import threading
+import time
 import hmac
 import json
 import re
@@ -61,6 +63,8 @@ class AdminCopyService:
     def overview(self):
         conn = self.get_conn()
         try:
+            conn.run("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            conn.run("SET LOCAL statement_timeout = '6s'")
             master = conn.run('SELECT revision,alias,login,server,environment,password_cipher<>\'\' FROM copy_admin_master WHERE id=1')
             rows = conn.run("""SELECT m.code,m.nom,m.email,c.version AS configuration_version,c.status,c.payload AS configuration_payload,
                 a.login_masked,a.server,r.payload AS runtime_payload,r.received_at,k.version AS reviewed_version,k.decision,jsonb_build_object('actif',to_jsonb(m)->'actif','access_level',to_jsonb(m)->'access_level','billing_status',to_jsonb(m)->'billing_status','billing_current_period_end',to_jsonb(m)->'billing_current_period_end','date_fin',to_jsonb(m)->'date_fin','admin_suspended',to_jsonb(m)->'admin_suspended','manual_access_until',to_jsonb(m)->'manual_access_until','broker_trial_id',to_jsonb(m)->'broker_trial_id','broker_trial_status',to_jsonb(m)->'broker_trial_status','broker_trial_approved_at',to_jsonb(m)->'broker_trial_approved_at','broker_trial_until',to_jsonb(m)->'broker_trial_until') AS membership_data,jsonb_build_object('balance',to_jsonb(a)->'balance','equity',to_jsonb(a)->'equity','currency',to_jsonb(a)->'currency','broker',to_jsonb(a)->'broker','platform',to_jsonb(a)->'platform','sync_status',to_jsonb(a)->'sync_status','last_successful_sync_at',to_jsonb(a)->'last_successful_sync_at') AS statistics_data
@@ -124,7 +128,7 @@ class AdminCopyService:
                         conn.run('SELECT member_code,account_id,version,payload FROM copy_real_observations')}
             from .client_status import status as client_status, registered_status
             for follower in followers:
-                follower['onboarding']=(client_status(conn,follower['code'])
+                follower['onboarding']=(client_status(conn,follower['code'],reset_objective_latch=False)
                     if follower['version'] is not None else registered_status())
                 follower['preparation']=by_member.get(follower['code'])
                 control=follower['onboarding'].get('control',{})
@@ -312,6 +316,9 @@ class AdminCopyService:
 
 
 def register_admin_copy(app, service, session_valid):
+    reads=threading.Lock()
+    cache={}
+    epoch=0
     def secure(fn):
         @wraps(fn)
         def wrapped(*args,**kwargs):
@@ -323,7 +330,12 @@ def register_admin_copy(app, service, session_valid):
                 return jsonify(ok=False,error='Session expirée. Recharge la page.'),403
             if request.method!='GET' and not session.get('copy_admin_csrf'): return jsonify(ok=False),403
             try:
-                response=app.make_response(fn(*args,**kwargs));response.headers['Cache-Control']='no-store';return response
+                nonlocal epoch
+                response=app.make_response(fn(*args,**kwargs))
+                if request.method!='GET':
+                    epoch+=1
+                    cache.clear()
+                response.headers['Cache-Control']='no-store';return response
             except ValueError as e: return jsonify(ok=False,error=str(e)),409
             except Exception:
                 app.logger.error('Copy admin operation failed')
@@ -341,7 +353,30 @@ def register_admin_copy(app, service, session_valid):
 
     @app.get('/admin/api/copy-trading')
     @secure
-    def admin_copy_overview(): return jsonify(ok=True,**service.overview())
+    def admin_copy_overview():
+        # One read per process. Never feed cached administrative data to execution.
+        previous=cache.get(epoch)
+        if previous and time.monotonic()-previous[0]<3:
+            return jsonify(ok=True,**previous[1])
+        if not reads.acquire(blocking=False):
+            if previous:
+                return jsonify(ok=True,stale=True,**previous[1])
+            return jsonify(ok=False),503
+        try:
+            revision=epoch
+            at=time.time()
+            data=dict(service.overview(),snapshot_at=at)
+            if revision!=epoch or len(data['followers'])!=data['total']:
+                return jsonify(ok=False),503
+            cache[revision]=(time.monotonic(),data)
+            return jsonify(ok=True,**data)
+        except Exception:
+            app.logger.warning('Copy dashboard read unavailable')
+            if previous and revision==epoch:
+                return jsonify(ok=True,stale=True,**previous[1])
+            return jsonify(ok=False),503
+        finally:
+            reads.release()
 
     @app.get('/admin/api/copy-trading/journal')
     @secure
