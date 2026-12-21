@@ -127,7 +127,9 @@ class AdminCopyService:
             real_cache={(code,account,version):payload for code,account,version,payload in
                         conn.run('SELECT member_code,account_id,version,payload FROM copy_real_observations')}
             from .client_status import status as client_status, registered_status
+            removals=dict(conn.run('SELECT account_id,state FROM copy_vps_removals'))
             for follower in followers:
+                follower['vps_removal']=removals.get(follower.get('account_id'))
                 follower['onboarding']=(client_status(conn,follower['code'],reset_objective_latch=False)
                     if follower['version'] is not None else registered_status())
                 follower['preparation']=by_member.get(follower['code'])
@@ -495,7 +497,7 @@ def register_admin_copy(app, service, session_valid):
         if not isinstance(data,dict) or set(data)!={'code','account','version','action'}:
             raise ValueError('Demande invalide.')
         m,act=data['code'],data['action']
-        if not isinstance(m,str) or not m or len(m)>100 or act not in ('connect','disconnect','release_zero') or any(type(data[k]) is not int for k in ('account','version')):
+        if not isinstance(m,str) or not m or len(m)>100 or act not in ('connect','disconnect','release_zero','remove_vps') or any(type(data[k]) is not int for k in ('account','version')):
             raise ValueError('Compte ou action invalide.')
         c=service.get_conn()
         try:
@@ -506,7 +508,7 @@ def register_admin_copy(app, service, session_valid):
                 if ctl and tuple(ctl[0][1:])!=(a,v):raise ValueError('Rattachement à vérifier.')
                 active=bool(ctl and ctl[0][0]=='ACTIVE')
                 if pending(c,m):raise ValueError('Opération MT5 à rapprocher.')
-                if act=='disconnect' and active:raise ValueError('Passez le robot sur OFF avant de déconnecter MT5.')
+                if act in ('disconnect','remove_vps') and active:raise ValueError('Passez le robot sur OFF avant de déconnecter MT5.')
                 if act=='connect':
                     if not trading_access_state(member_record(c,m))[0] or not p.get('master_assignment') or not selection_allows(c,p):
                         raise ValueError('Accès et rattachement au maître requis.')
@@ -521,6 +523,18 @@ def register_admin_copy(app, service, session_valid):
                     FROM copy_preparation_jobs WHERE member_code=:m AND account_id=:a AND version=:v FOR UPDATE""",m=m,a=a,v=v)
                 if not jobs:raise ValueError('Aucune préparation associée à cette version.')
                 state,reason,busy,held=jobs[0]
+                removal=c.run("SELECT state FROM copy_vps_removals WHERE account_id=:a FOR UPDATE",a=a)
+                if act=='remove_vps':
+                    from .vps_removal import request_removal
+                    if not removal:
+                        request_removal(c,m,a,v,p,held,busy,reason)
+                        service.event(c,'MT5_DISCONNECT',f'{a}/{v}','admin-session')
+                        service.event(c,'VPS_REMOVE_REQUEST',f'{a}/{v}','admin-session')
+                    return jsonify(ok=True,requested=True,account=a,action=act)
+                if removal and act=='connect':
+                    if removal[0][0]!='REMOVED' or busy or held:
+                        raise ValueError('Retrait VPS en attente de confirmation.')
+                    c.run("DELETE FROM copy_vps_removals WHERE account_id=:a AND member_code=:m",a=a,m=m)
                 if act=='release_zero':
                     from .real_control import zero_session
                     if active:raise ValueError('Passez le robot sur OFF avant de libérer le worker.')

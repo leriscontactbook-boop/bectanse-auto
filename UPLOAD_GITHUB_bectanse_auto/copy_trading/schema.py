@@ -35,6 +35,8 @@ STATEMENTS = (
 
 def ensure_copy_schema(conn):
     from .guardian import DDL
+    from .vps_removal import DDL as REMOVAL_DDL
+    conn.run(REMOVAL_DDL)
     from .admin import ADMIN_SCHEMA
     from .agent_backend import AGENT_SCHEMA
     from .onboarding_server import SCHEMA as PREPARATION_SCHEMA

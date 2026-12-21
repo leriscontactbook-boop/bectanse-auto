@@ -179,6 +179,8 @@ def command(c,member,data,*,admin_actor=None):
         desired={'activate':'ACTIVE','resume':'ACTIVE','pause':'PAUSED','disable':'STOPPED'}[data['action']]
         protection_recheck_pending=False
         if desired=='ACTIVE':
+            if c.run('SELECT 1 FROM copy_vps_removals WHERE account_id=:a',a=a):
+                raise ValueError('Compte retiré du VPS. Utilisez Connecter MT5 avant de réactiver la copie.')
             if admin_actor:
                 # The explicit admin ON approves this exact configuration and
                 # records start intent atomically; all execution gates still apply.
@@ -271,6 +273,8 @@ def poll(c,worker,data):
             synchronize(c,member)
         a,v,p,d=current(c,member)
         if (a,v)!=(data['account_id'],data['version']):raise ValueError('CONFIGURATION_CHANGED')
+        if c.run("SELECT 1 FROM copy_vps_removals WHERE account_id=:a AND state IN ('WAIT_VPS','REMOVED')",a=a):
+            raise ValueError('VPS_ACCOUNT_REMOVED')
         # First attachment registers a stopped control, never member consent.
         c.run("INSERT INTO copy_real_controls(member_code,account_id,version,revision,desired) VALUES(:m,:a,:v,1,'STOPPED') ON CONFLICT(member_code) DO NOTHING",m=member,a=a,v=v)
         old=c.run('SELECT instance_id,worker_id,expires_at>NOW(),qualification_digest FROM copy_real_sessions WHERE member_code=:m',m=member)
@@ -417,6 +421,10 @@ def release_idle(c,worker,data):
             AND action IN ('MT5_CONNECT','MT5_DISCONNECT','MT5_ZERO_RELEASE')
             ORDER BY id DESC LIMIT 1""",target=target)
         if requests and requests[0][0]=='MT5_CONNECT':return False
+        if c.run("SELECT 1 FROM copy_vps_removals WHERE account_id=:a AND state='WAIT_WORKER'",a=a):
+            from .vps_removal import flat
+            if not flat(c,member,a,v):return False
+            c.run("UPDATE copy_vps_removals SET state='WAIT_VPS' WHERE account_id=:a AND member_code=:m AND state='WAIT_WORKER'",a=a,m=member)
         if requests and requests[0][0]=='MT5_ZERO_RELEASE':
             _,actor,recent=requests[0]
             binding=zero_session(c,member,a,v)

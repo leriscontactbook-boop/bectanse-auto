@@ -109,6 +109,8 @@ def _claim(conn, member_code, role, *, observation_modes=(2,), activation_queue=
       FROM copy_preparation_jobs j
         WHERE (CAST(:member AS TEXT) IS NULL OR j.member_code=:member)
           AND j.state<>'UNASSIGNED'
+          AND NOT EXISTS(SELECT 1 FROM copy_vps_removals d WHERE d.account_id=j.account_id
+                AND d.state IN ('WAIT_VPS','REMOVED'))
           AND (NOT :activation_queue OR EXISTS (
             SELECT 1 FROM trading_accounts a JOIN members m ON m.code=a.user_id
             WHERE a.id=j.account_id AND a.user_id=j.member_code

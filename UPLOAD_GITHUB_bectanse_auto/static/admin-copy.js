@@ -123,6 +123,10 @@
   });
   function syncDetailStatus(row){
     if(!row.onboarding)return;
+    for(const button of $('detail-copy-switch').querySelectorAll('[data-command]')){
+      const command=button.dataset.command;
+      button.dataset.unavailable=(!row.account_id||!row.version||(row.vps_removal&&!(command==='connect'&&row.vps_removal==='REMOVED')))?'yes':'no';
+    }
     refreshSwitch();
     const o=row.onboarding,c=o.control||{},real=row.real_connection;
     const values={
@@ -139,7 +143,15 @@
     const job=row.preparation||{};
     const native=real?.connected===true&&!offline&&!row.lastKnown;
     const node=$('terminal-result');
-    if(node&&job.released===true&&!offline&&!row.lastKnown){if($('detail-message').textContent.includes('Demande valable deux minutes'))message('Libération confirmée par le VPS.','detail-message');node.textContent=[row.account,row.server,'Worker libéré par le VPS'].join(' · ');}
+    if(node&&row.vps_removal){
+      const label={WAIT_WORKER:'Retrait demandé, contrôle des positions et du worker',WAIT_VPS:'En attente du retrait effectif du terminal par le VPS',REMOVED:'Retiré du VPS. Reconnexion automatique désactivée.'}[row.vps_removal];
+      node.textContent=[row.account,row.server,label].join(' · ');
+      if(row.vps_removal==='REMOVED'){
+        values['Connexion']='Retiré du VPS';
+        if($('detail-message').textContent.includes('Vérification du retrait'))message('Retrait confirmé par le VPS.','detail-message');
+      }
+    }
+    else if(node&&job.released===true&&!offline&&!row.lastKnown){if($('detail-message').textContent.includes('Demande valable deux minutes'))message('Libération confirmée par le VPS.','detail-message');node.textContent=[row.account,row.server,'Worker libéré par le VPS'].join(' · ');}
     else if(node)node.textContent=[row.account,row.server,native?'Relevé MT5 reçu, authentification validée':job.leased?'Worker affecté, attente du relevé MT5':'Connexion MT5 non vérifiée',
       native?real.account_mode:job.reason, !native&&job.diagnostic!=null?'Code natif '+job.diagnostic:''].filter(Boolean).join(' · ');
     for(const line of $('detail-fields').children){const label=line.querySelector('dt')?.textContent;if(label in values)line.querySelector('dd').textContent=values[label];}
@@ -259,8 +271,10 @@
     }
     const resultLine=el('p','');resultLine.id='terminal-result';resultLine.setAttribute('role','status');
     $('detail-copy-switch').before(resultLine);syncDetailStatus(row);
-    for(const [action,label] of [['connect','Connecter MT5'],['disconnect','Déconnecter MT5'],['release_zero','Libérer le worker à capital nul']]){
+    for(const [action,label] of [['connect','Connecter MT5'],['disconnect','Déconnecter MT5'],['remove_vps','Supprimer du VPS'],['release_zero','Libérer le worker à capital nul']]){
       const button=el('button',label,'secondary');button.type='button';
+      button.dataset.command=action;
+      if(action==='remove_vps')button.style.color='#a1291b';
       button.disabled=preview||busy||!row.account_id||!row.version;
       button.dataset.unavailable=(!row.account_id||!row.version)?'yes':'no';
       button.addEventListener('click',async()=>{
@@ -269,18 +283,20 @@
         if(!target||target.account_id!==row.account_id||target.version!==row.version){
           message('Compte modifié. Rouvrez sa fiche.','detail-message');return;
         }
+        if(action==='remove_vps'&&!window.confirm('Supprimer du VPS le compte '+target.account+' de '+target.name+' sur '+target.server+' ? La session et son worker seront libérés après contrôle. Le dossier sera archivé. Le profil, les réglages et l’historique seront conservés. Une reconnexion manuelle sera nécessaire.'))return;
         const prefix=label+' · '+target.account+' · ';
         busy=true;activationFeedback=false;refreshSwitch();
         message(prefix+'Envoi de la commande','detail-message');
         try{
           const answer=await api('/connection',{code:target.code,account:target.account_id,version:target.version,action});
-          if(selectedCode===target.code)message(prefix+(action==='release_zero'?'Demande valable deux minutes. Attendez la confirmation du VPS.':action==='disconnect'?'Libération demandée après contrôle des positions.':answer.held?'Session réservée. Vérification du relevé MT5.':answer.preparing?'Traitement déjà attribué.':'Demande enregistrée sur le serveur.'),'detail-message');
+          if(selectedCode===target.code)message(prefix+(action==='remove_vps'?'Demande enregistrée. Vérification du retrait sur le VPS.':action==='release_zero'?'Demande valable deux minutes. Attendez la confirmation du VPS.':action==='disconnect'?'Libération demandée après contrôle des positions.':answer.held?'Session réservée. Vérification du relevé MT5.':answer.preparing?'Traitement déjà attribué.':'Demande enregistrée sur le serveur.'),'detail-message');
           await load();
         }catch(e){if(selectedCode===target.code)message(prefix+e.message,'detail-message');}
         finally{busy=false;refreshSwitch();}
       });
       $('detail-copy-switch').append(button);
     }
+    syncDetailStatus(row);
   }
 
   async function review(row,decision){if(busy)return;busy=true;for(const b of $('detail-actions').querySelectorAll('button'))b.disabled=true;try{await api('/review',{code:row.code,version:row.version,decision});$('details').close();message(decision==='APPROVED'?'Rattachement approuvé. Pour démarrer, ouvrez Gérer puis cliquez sur ON — Activer la copie.':'La décision a été enregistrée.');await load();}catch(e){message(e.message,'detail-message');}finally{busy=false;if($('details').open)for(const b of $('detail-actions').querySelectorAll('button'))b.disabled=preview||row.version===null;}}
@@ -321,32 +337,34 @@
     const quote=v=>'"'+String(v??'').replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"';
     const blob=new Blob(['\ufeff'+rows.map(row=>row.map(quote).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='bectanse-comptes-filtres.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
+  const connectedNow=r=>r.vps_removal!=='REMOVED'&&!r.preparation?.released&&!r.lastKnown&&(r.onboarding?.connected??r.connected)===true;
   const scopes=[
-    ['connected','Connectés',r=>(r.onboarding?.connected??r.connected)===true],
-    ['ready','Copie prête',r=>r.onboarding?r.onboarding.state==='READY_PENDING_AUTHORIZATION'||r.onboarding.execution_enabled:r.copy_ready===true],
+    ['connected','Connectés',connectedNow],
+    ['ready','Copie prête',r=>!r.vps_removal&&connectedNow(r)&&(r.onboarding?r.onboarding.state==='READY_PENDING_AUTHORIZATION'||r.onboarding.execution_enabled:r.copy_ready===true)],
     ['active','Accès actifs',r=>r.membership==='ACTIVE'],
     ['inactive','Accès inactifs',r=>r.membership==='INACTIVE'],
-    ['on','Copies actives',r=>r.onboarding?r.onboarding.execution_enabled:r.requested===true],
-    ['off','Copies inactives',r=>r.onboarding?!r.onboarding.execution_enabled:r.requested!==true],
-    ['offline','Non connectés',r=>(r.onboarding?.connected??r.connected)!==true],
-    ['preparing','Préparation',r=>r.preparation?.state==='PREPARING'],
+    ['on','Copies actives',copyIsActive],
+    ['off','Copies inactives',r=>!copyIsActive(r)],
+    ['offline','Non connectés',r=>!connectedNow(r)],
+    ['preparing','Préparation',r=>!r.vps_removal&&!r.preparation?.released&&r.preparation?.state==='PREPARING'],
     ['blocked','Protections',r=>r.onboarding?.state==='BLOCKED_RISK'],
     ['all','Tous',()=>true]
   ];
   function visibleRows(){
     const q=$('search').value.toLowerCase(),filter=$('filter').value;
     const predicate=view==='requests'?r=>r.requested&&r.decision==='PENDING':scopes.find(x=>x[0]===scope)[2];
-    return state.followers.filter(r=>(predicate(r)||(view==='accounts'&&scope==='connected'&&r.wasConnected))&&(filter==='ALL'||r.decision===filter)&&[r.name,r.email,r.account,r.server].join(' ').toLowerCase().includes(q));
+    return state.followers.filter(r=>predicate(r)&&(filter==='ALL'||r.decision===filter)&&[r.name,r.email,r.account,r.server].join(' ').toLowerCase().includes(q));
   }
   // Administrative consent survives recovery; execution is never inferred from it.
   const confirmationLabel=row=>row.onboarding?.activation_confirmed===true?'CONFIRMÉ':'NON CONFIRMÉ';
   function copyIsActive(row){
     const o=row.onboarding;
-    return !offline&&!row.lastKnown&&!!o && o.activation_confirmed===true && o.execution_enabled===true
+    return !row.vps_removal&&connectedNow(row)&&!offline&&!row.lastKnown&&!!o && o.activation_confirmed===true && o.execution_enabled===true
       && (o.copy_requested ?? (o.control?.desired==='ACTIVE'))===true;
   }
   const preparationLabel=row=>copyIsActive(row)?'COPIE ACTIVE':confirmationLabel(row);
   function copyLabel(row){
+    if(row.vps_removal)return row.vps_removal==='REMOVED'?'Retiré du VPS':'Retrait VPS demandé';
     const o=row.onboarding;
     const requested=o?(o.copy_requested ?? (o.control?.desired==='ACTIVE')):row.requested;
     return [(requested?'ON':'OFF'),confirmationLabel(row),copyIsActive(row)?'COPIE ACTIVE':null].filter(Boolean).join(' · ');
@@ -402,7 +420,7 @@
     }
     for(const r of pageRows){
       const tr=rowFor('member:'+r.code,r);if(!tr)continue;
-      tr.append(identity(r.name,r.onboarding?copyLabel(r):((r.connected?'Compte connecté':r.version===null?'Membre enregistré':'Compte membre')+' · '+(decisions[r.decision]||'À examiner')),false),status(offline||r.lastKnown?'Dernières données connues':r.onboarding?.connected?'MT5 connecté':r.connection_label||'À vérifier',!offline&&!r.lastKnown&&(r.onboarding?.connected??r.connected)?'good':'pending'),cell(r.membership_label||'À vérifier'),status(copyLabel(r),(r.onboarding?.execution_enabled??r.copy_ready)?'good':'pending'),cell(preparationLabel(r)),cell(r.server),cell(r.account),cell(r.statistics?.platform||'MT5'),cell(r.settings.mode_risque==='Lot par symbole'?'Par symbole':r.settings.lots),...statCells(r),manage('Gérer',()=>showDetails(r)));
+      tr.append(identity(r.name,r.onboarding?copyLabel(r):((r.connected?'Compte connecté':r.version===null?'Membre enregistré':'Compte membre')+' · '+(decisions[r.decision]||'À examiner')),false),status(r.vps_removal==='REMOVED'?'Retiré du VPS':offline||r.lastKnown?'Dernières données connues':r.preparation?.released?'Worker libéré':connectedNow(r)?'MT5 connecté':'Connexion non vérifiée',!offline&&connectedNow(r)?'good':'pending'),cell(r.membership_label||'À vérifier'),status(copyLabel(r),(r.onboarding?.execution_enabled??r.copy_ready)?'good':'pending'),cell(preparationLabel(r)),cell(r.server),cell(r.account),cell(r.statistics?.platform||'MT5'),cell(r.settings.mode_risque==='Lot par symbole'?'Par symbole':r.settings.lots),...statCells(r),manage('Gérer',()=>showDetails(r)));
       const journalButton=el('button','Journal','secondary');journalButton.type='button';journalButton.disabled=!r.account_id;journalButton.addEventListener('click',()=>window.openClientJournal(r));tr.lastElementChild.append(journalButton);
       const name=tr.querySelector('.account-name strong');name.tabIndex=0;name.setAttribute('role','button');name.addEventListener('click',()=>showDetails(r));name.addEventListener('keydown',e=>{if(e.key==='Enter')showDetails(r);});
     }
@@ -423,7 +441,7 @@
     if(!Number.isFinite(now)||now<prev||((row.open_positions==null||!Array.isArray(row.positions))&&old.open_positions!=null)){
       row.statistics={...old.statistics,fresh:false};row.positions=old.positions;row.open_positions=old.open_positions;
       row.lastKnown=true;
-      row.wasConnected=old.wasConnected||old.onboarding?.connected||old.connected;
+
     }
   }
   async function load(){

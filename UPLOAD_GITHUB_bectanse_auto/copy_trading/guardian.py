@@ -138,7 +138,11 @@ def ingest(c,data):
         ("""+PENDING+""") OR (:capable AND starts_with(action,:prefix)))
         AND created_at>NOW()-interval '6 minutes' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
         RETURNING action,target""",prefix=prefix,capable=capable)
-    return {'received':True,'job':dict(mode=job[0][0].split('_')[-1],id=job[0][1]) if job else None}
+    response={'received':True,'job':dict(mode=job[0][0].split('_')[-1],id=job[0][1]) if job else None}
+    if 'VPS_RETIRE_V1' in clean['actions']:
+        from .vps_removal import exchange
+        response['retire']=exchange(c,clean['actions'])
+    return response
 
 def overview(c):
     result=accounts(c)
