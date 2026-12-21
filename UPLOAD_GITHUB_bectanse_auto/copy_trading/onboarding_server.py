@@ -100,6 +100,10 @@ def _claim(conn, member_code, role, *, observation_modes=(2,), activation_queue=
     token=secrets.token_hex(24)
     executor = role == 'executor'
     from .access import AUTO_MEMBER_PREFILTER
+    # Serialize only first connections. Acquire before the claim statement
+    # so a concurrent commit is visible in the READ COMMITTED snapshot.
+    admit_new=not activation_queue or conn.run(
+        "SELECT pg_try_advisory_xact_lock(hashtext('copy.preparation.cold_start'))")[0][0]
     rows=conn.run("""WITH candidate AS (
       SELECT j.member_code,COALESCE(j.lease_until>statement_timestamp(),FALSE) AS transferring
       FROM copy_preparation_jobs j
@@ -112,6 +116,21 @@ def _claim(conn, member_code, role, *, observation_modes=(2,), activation_queue=
               AND EXISTS (SELECT 1 FROM trading_credentials t WHERE t.trading_account_id=a.id)
               AND """ + AUTO_MEMBER_PREFILTER + """
           ))
+          -- Gate new VPS connections, never a handoff or the recovery of
+          -- an existing binding. capacity counts unreserved parked slots,
+          -- not total clients. The polling worker is itself an available slot.
+          AND (NOT :activation_queue OR j.lease_token LIKE 'executor-handoff:%'
+              OR EXISTS(SELECT 1 FROM copy_real_sessions s WHERE s.member_code=j.member_code AND s.account_id=j.account_id)
+              OR EXISTS(SELECT 1 FROM copy_real_operations o WHERE o.member_code=j.member_code
+                      AND o.account_id=j.account_id AND o.state IN ('CONFIRMED','RESERVED','UNKNOWN'))
+              OR EXISTS(SELECT 1 FROM copy_guardian_samples g WHERE :admit_new AND g.singleton
+                 AND extract(epoch from clock_timestamp())-g.at BETWEEN 0 AND 270
+                 AND (g.payload->>'cpu')::numeric >= 0 AND (g.payload->>'cpu')::numeric < 95
+                 AND (g.payload->>'free_mb')::int >= 2048
+                 AND ((g.payload->>'capacity')::int > 0 OR (g.payload->>'idle')::int > 0)
+                 AND NOT EXISTS (SELECT 1 FROM copy_preparation_jobs starting
+                     WHERE starting.lease_until>clock_timestamp()
+                       AND starting.lease_started_at>to_timestamp(g.at) AND NOT EXISTS (SELECT 1 FROM copy_real_sessions attached WHERE attached.member_code=starting.member_code AND attached.expires_at>clock_timestamp()))))
           -- A hard MT5 authentication rejection must not cause an endless
           -- password retry. A new credential or explicit enqueue can resume.
           AND ((j.reason='TERMINAL_AUTH_FAILED' AND EXISTS (
@@ -140,7 +159,7 @@ def _claim(conn, member_code, role, *, observation_modes=(2,), activation_queue=
               AND EXISTS(SELECT 1 FROM copy_guardian_samples g WHERE g.singleton
                  AND extract(epoch from now())-g.at BETWEEN 0 AND 270
                  AND (g.payload->>'cpu')::numeric < 95
-                 AND (g.payload->>'assigned')::int < (g.payload->>'capacity')::int)
+                 AND ((g.payload->>'capacity')::int > 0 OR (g.payload->>'idle')::int > 0))
             ) OR EXISTS (
               SELECT 1 FROM copy_real_controls r
               LEFT JOIN copy_admin_controls d ON d.member_code=r.member_code AND d.version=r.version
@@ -179,7 +198,7 @@ def _claim(conn, member_code, role, *, observation_modes=(2,), activation_queue=
                     ELSE statement_timestamp()+INTERVAL '120 seconds' END,
         attempts=j.attempts+CASE WHEN candidate.transferring THEN 0 ELSE 1 END
       FROM candidate WHERE j.member_code=candidate.member_code
-      RETURNING j.member_code,j.version,j.account_id""",token=token,member=member_code,executor=executor,observe_demo=0 in observation_modes,activation_queue=activation_queue)
+      RETURNING j.member_code,j.version,j.account_id""",token=token,member=member_code,executor=executor,admit_new=admit_new,observe_demo=0 in observation_modes,activation_queue=activation_queue)
     return dict(zip(('code','version','account'),rows[0]),token=token,role=role) if rows else None
 
 
@@ -260,6 +279,12 @@ def complete(conn, job, reason):
       lease_token=NULL,lease_until=NULL,checked_at=NOW(),updated_at=NOW(),
       due_at=NOW()+CASE WHEN {credentials_changed}
           THEN INTERVAL '0 seconds'
+          WHEN :reason IN ('NATIVE_READER_START_UNCONFIRMED','TERMINAL_STOP_UNCONFIRMED','ACCOUNT_IDENTITY_CHANGED')
+            AND attempts>=3
+            AND NOT EXISTS (SELECT 1 FROM copy_real_sessions s WHERE s.account_id=:account)
+            AND NOT EXISTS (SELECT 1 FROM copy_real_operations op WHERE op.account_id=:account)
+            AND NOT EXISTS (SELECT 1 FROM copy_real_observations obs WHERE obs.account_id=:account)
+          THEN LEAST(attempts,10)*INTERVAL '1 minute'
           WHEN :reason IN ('TERMINAL_AUTH_FAILED','MASTER_CHANGED','MEMBERSHIP_INACTIVE')
           THEN INTERVAL '15 minutes' ELSE INTERVAL '60 seconds' END
       WHERE member_code=:code AND account_id=:account AND version=:version
