@@ -25,7 +25,7 @@
     }catch(error){if(error.name==='AbortError')throw new Error('Le serveur tarde à répondre. L’état sera revérifié automatiquement.');throw error;}
     finally{clearTimeout(timer);if(body)generation++;}
   }
-  function refreshSwitch(){for(const b of $('detail-copy-switch').querySelectorAll('button'))b.disabled=preview||busy;}
+  function refreshSwitch(){for(const b of $('detail-copy-switch').querySelectorAll('button'))b.disabled=preview||busy||b.dataset.unavailable==='yes';}
 
   function showMaster(){if(!state||offline)return;const m=state.master||{},form=$('master-form');for(const name of ['alias','login','server','environment'])form.elements[name].value=m[name]||(name==='environment'?'DEMO':'');form.elements.password.value='';form.dataset.revision=m.revision||0;form.elements.password.required=!m.has_password;form.querySelector('[type="submit"]').disabled=preview||busy;$('password-help').textContent=m.has_password?'Mot de passe enregistré. Laissez vide pour le conserver.':'Le mot de passe est chiffré et n’est jamais affiché.';message(preview?'Aperçu local : l’enregistrement n’est pas disponible.':'','form-message');$('master-dialog').showModal();}
   function identity(name,role,master){const td=el('td'),wrap=el('div',undefined,'account-name'),icon=el('span',master?'':'','account-symbol'),label=el('div');label.append(el('strong',name),el('small',role));wrap.append(icon,label);td.append(wrap);return td;}
@@ -136,6 +136,11 @@
       'Dernière communication':real?date(real.observed_at*1000):date(row.last_seen)
     };
     if(activationFeedback)message(copyLabel(row),'detail-message');
+    const job=row.preparation||{};
+    const native=real?.connected===true&&!offline&&!row.lastKnown;
+    const node=$('terminal-result');
+    if(node)node.textContent=[row.account,row.server,native?'Relevé MT5 reçu, authentification validée':job.leased?'Worker affecté, attente du relevé MT5':'Connexion MT5 non vérifiée',
+      native?real.account_mode:job.reason, !native&&job.diagnostic!=null?'Code natif '+job.diagnostic:''].filter(Boolean).join(' · ');
     for(const line of $('detail-fields').children){const label=line.querySelector('dt')?.textContent;if(label in values)line.querySelector('dd').textContent=values[label];}
   }
   function renderPositions(row){$('detail-positions').replaceChildren();if(!row.positions.length)$('detail-positions').append(el('p',row.online?'Aucune position signalée.':'Positions indisponibles tant que le compte n’est pas raccordé.'));for(const p of row.positions){const line=el('p',[p.symbol,p.side,p.volume!==undefined?p.volume+' lot(s)':'',p.state].filter(Boolean).join(' · '),'position-line');$('detail-positions').append(line);}}
@@ -246,12 +251,35 @@
     }catch(e){message('Commande non confirmée : '+e.message,'detail-message');}finally{busy=false;button.disabled=false;refreshSwitch();}
   }
   async function loadOperational(row){
-    $('detail-copy-switch').replaceChildren();
+    $('terminal-result')?.remove();$('detail-copy-switch').replaceChildren();
     for(const [action,label] of [['activate','ON — Activer la copie'],['disable','OFF — Arrêter les nouvelles entrées']]){
       const button=el('button',label,action==='activate'?'primary':'secondary');button.type='button';button.disabled=preview||busy||!row.account_id;
       button.addEventListener('click',()=>adminActivation(row,action,button));$('detail-copy-switch').append(button);
     }
-    // Technical qualification evidence remains available to internal diagnostics.
+    const resultLine=el('p','');resultLine.id='terminal-result';resultLine.setAttribute('role','status');
+    $('detail-copy-switch').before(resultLine);syncDetailStatus(row);
+    for(const [action,label] of [['connect','Connecter MT5'],['disconnect','Déconnecter MT5']]){
+      const button=el('button',label,'secondary');button.type='button';
+      button.disabled=preview||busy||!row.account_id||!row.version;
+      button.dataset.unavailable=(!row.account_id||!row.version)?'yes':'no';
+      button.addEventListener('click',async()=>{
+        if(preview||busy||selectedCode!==row.code)return;
+        const target=state.followers.find(x=>x.code===row.code);
+        if(!target||target.account_id!==row.account_id||target.version!==row.version){
+          message('Compte modifié. Rouvrez sa fiche.','detail-message');return;
+        }
+        const prefix=label+' · '+target.account+' · ';
+        busy=true;activationFeedback=false;refreshSwitch();
+        message(prefix+'Envoi de la commande','detail-message');
+        try{
+          const answer=await api('/connection',{code:target.code,account:target.account_id,version:target.version,action});
+          if(selectedCode===target.code)message(prefix+(action==='disconnect'?'Libération demandée après contrôle des positions.':answer.held?'Session réservée. Vérification du relevé MT5.':answer.preparing?'Traitement déjà attribué.':'Demande enregistrée sur le serveur.'),'detail-message');
+          await load();
+        }catch(e){if(selectedCode===target.code)message(prefix+e.message,'detail-message');}
+        finally{busy=false;refreshSwitch();}
+      });
+      $('detail-copy-switch').append(button);
+    }
   }
 
   async function review(row,decision){if(busy)return;busy=true;for(const b of $('detail-actions').querySelectorAll('button'))b.disabled=true;try{await api('/review',{code:row.code,version:row.version,decision});$('details').close();message(decision==='APPROVED'?'Rattachement approuvé. Pour démarrer, ouvrez Gérer puis cliquez sur ON — Activer la copie.':'La décision a été enregistrée.');await load();}catch(e){message(e.message,'detail-message');}finally{busy=false;if($('details').open)for(const b of $('detail-actions').querySelectorAll('button'))b.disabled=preview||row.version===null;}}

@@ -129,7 +129,19 @@ def _claim(conn, member_code, role, *, observation_modes=(2,), activation_queue=
                 AND configured.payload->'master_assignment' IS NOT NULL
                 AND configured.payload->'master_assignment'<>'null'::jsonb
                 AND configured.payload->'master_assignment'<>jsonb_build_object('login',chosen.login,'server',chosen.server,'environment',chosen.environment))))
-          AND (NOT :activation_queue OR EXISTS (
+          AND (NOT :activation_queue OR (
+              (SELECT e.action FROM copy_admin_events e WHERE e.target=concat(j.account_id,'/',j.version)
+                 AND e.action IN ('MT5_CONNECT','MT5_DISCONNECT') ORDER BY e.id DESC LIMIT 1)='MT5_CONNECT'
+              AND EXISTS(SELECT 1 FROM copy_admin_controls k WHERE k.member_code=j.member_code
+                 AND k.version=j.version AND k.decision='APPROVED')
+              AND NOT EXISTS(SELECT 1 FROM copy_real_controls u WHERE u.member_code=j.member_code
+                 AND (u.desired='ACTIVE' OR u.account_id<>j.account_id OR u.version<>j.version))
+              AND NOT EXISTS(SELECT 1 FROM copy_real_objective_latches l WHERE l.member_code=j.member_code)
+              AND EXISTS(SELECT 1 FROM copy_guardian_samples g WHERE g.singleton
+                 AND extract(epoch from now())-g.at BETWEEN 0 AND 270
+                 AND (g.payload->>'cpu')::numeric < 95
+                 AND (g.payload->>'assigned')::int < (g.payload->>'capacity')::int)
+            ) OR EXISTS (
               SELECT 1 FROM copy_real_controls r
               LEFT JOIN copy_admin_controls d ON d.member_code=r.member_code AND d.version=r.version
               WHERE r.member_code=j.member_code AND r.account_id=j.account_id AND r.version=j.version

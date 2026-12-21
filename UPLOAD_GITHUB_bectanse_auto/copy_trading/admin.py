@@ -120,9 +120,9 @@ class AdminCopyService:
                     report_current=False,open_positions=None,errors=[],positions=[],
                     settings={k:params[k] for k in ('lots','mode_risque','lot_symboles') if k in params}))
                 account_visibility(followers[-1], decoded(membership_data))
-            preparations=conn.run('SELECT member_code,state,reason,checked_at FROM copy_preparation_jobs')
+            preparations=conn.run('SELECT member_code,state,reason,checked_at,diagnostic_code,lease_until>now() FROM copy_preparation_jobs')
             from .onboarding_server import LABELS
-            by_member={code:dict(state=state,reason=reason,message=LABELS.get(reason,''),checked_at=checked.isoformat() if checked else None) for code,state,reason,checked in preparations}
+            by_member={code:dict(state=state,diagnostic=diag if isinstance(diag,int) or str(diag).lstrip("-").isdigit() else None,leased=bool(leased),reason=reason,message=LABELS.get(reason,''),checked_at=checked.isoformat() if checked else None) for code,state,reason,checked,diag,leased in preparations}
             from .real_preparation import public_observation
             real_cache={(code,account,version):payload for code,account,version,payload in
                         conn.run('SELECT member_code,account_id,version,payload FROM copy_real_observations')}
@@ -485,6 +485,51 @@ def register_admin_copy(app, service, session_valid):
         except PermissionError as error:
             return jsonify(ok=False,error=str(error)),403
         return jsonify(ok=True,account_id=account['id'],message='Compte enregistré. Vérification MT5 en attente.')
+
+    @app.post('/admin/api/copy-trading/connection')
+    @secure
+    def admin_connection():
+        from .real_control import current, transaction, pending
+        from .master_assignment import member_record, selection_allows
+        data=request.get_json(silent=True)
+        if not isinstance(data,dict) or set(data)!={'code','account','version','action'}:
+            raise ValueError('Demande invalide.')
+        m,act=data['code'],data['action']
+        if not isinstance(m,str) or not m or len(m)>100 or act not in ('connect','disconnect') or any(type(data[k]) is not int for k in ('account','version')):
+            raise ValueError('Compte ou action invalide.')
+        c=service.get_conn()
+        try:
+            with transaction(c,m):
+                a,v,p,_=current(c,m)
+                if (a,v)!=(data['account'],data['version']):raise ValueError('Configuration modifiée. Actualisez.')
+                ctl=c.run('SELECT desired,account_id,version FROM copy_real_controls WHERE member_code=:m',m=m)
+                if ctl and tuple(ctl[0][1:])!=(a,v):raise ValueError('Rattachement à vérifier.')
+                active=bool(ctl and ctl[0][0]=='ACTIVE')
+                if pending(c,m):raise ValueError('Opération MT5 à rapprocher.')
+                if act=='disconnect' and active:raise ValueError('Passez le robot sur OFF avant de déconnecter MT5.')
+                if act=='connect':
+                    if not trading_access_state(member_record(c,m))[0] or not p.get('master_assignment') or not selection_allows(c,p):
+                        raise ValueError('Accès et rattachement au maître requis.')
+                    if not c.run("""SELECT 1 FROM trading_accounts a JOIN trading_credentials t ON t.trading_account_id=a.id
+                        JOIN copy_admin_controls k ON k.member_code=a.user_id AND k.version=:v AND k.decision='APPROVED'
+                        WHERE a.user_id=:m AND a.id=:a AND a.provider='MT5' AND a.platform='MT5'
+                        AND a.status<>'DISCONNECTED' AND a.login::text=:login AND a.server=:server""",
+                        m=m,a=a,v=v,login=str(p['login']),server=p['server']):
+                        raise ValueError('Vérifiez le compte enregistré et son approbation.')
+                jobs=c.run("""SELECT state,reason,lease_until>NOW(),EXISTS(SELECT 1 FROM copy_real_sessions
+                    WHERE member_code=:m AND (expires_at>NOW() OR terminal_hold_until>NOW()))
+                    FROM copy_preparation_jobs WHERE member_code=:m AND account_id=:a AND version=:v FOR UPDATE""",m=m,a=a,v=v)
+                if not jobs:raise ValueError('Aucune préparation associée à cette version.')
+                state,reason,busy,held=jobs[0]
+                if act=='connect' and reason=='TERMINAL_AUTH_FAILED':
+                    raise ValueError('Authentification refusée. Vérifiez les accès avant une nouvelle tentative.')
+                if act=='connect' and state=='UNASSIGNED':raise ValueError('Compte non affecté.')
+                if act=='connect' and not busy and not held:
+                    c.run("""UPDATE copy_preparation_jobs SET due_at=NOW(),updated_at=NOW()
+                            WHERE member_code=:m AND account_id=:a AND version=:v""",m=m,a=a,v=v)
+                service.event(c,'MT5_WAKE' if active else 'MT5_'+act.upper(),f'{a}/{v}','admin-session')
+            return jsonify(ok=True,action=act,account=a,held=bool(held),preparing=bool(busy))
+        finally: c.close()
 
     @app.post('/admin/api/copy-trading/activation')
     @secure

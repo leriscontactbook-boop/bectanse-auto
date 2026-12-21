@@ -384,6 +384,10 @@ def release_idle(c,worker,data):
         if c.run("""SELECT 1 FROM copy_real_objective_latches WHERE member_code=:m
             AND evidence->>'settings_recheck_version'=CAST(:v AS text)""",m=member,v=v):
             return False
+        # The worker itself checks for unsettled ticket links before asking to detach.
+        if c.run("""SELECT action FROM copy_admin_events WHERE target=:target
+            AND action IN ('MT5_CONNECT','MT5_DISCONNECT') ORDER BY id DESC LIMIT 1""",target=f'{a}/{v}')==[['MT5_CONNECT']]:
+            return False
         c.run("""UPDATE copy_preparation_jobs SET state='PREPARING',reason='EXECUTOR_IDLE',
              lease_token=NULL,lease_until=NULL,lease_started_at=NULL,updated_at=NOW()
              WHERE member_code=:m AND account_id=:a AND version=:v""",m=member,a=a,v=v)
