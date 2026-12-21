@@ -41,6 +41,7 @@ def local_db():
             db.run("INSERT INTO copy_preparation_jobs(member_code,version,account_id,state) VALUES ('sample',2,1,'UNASSIGNED')")
             db.run("""INSERT INTO copy_real_observations(member_code,version,account_id,worker_id,payload)
                       VALUES ('sample',2,1,'fixture','{"source":"MT5_TERMINAL","financial_consistent":false}')""")
+            db.test_socket=root+"/.s.PGSQL.5432"
             yield db
             db.close()
         finally:
@@ -144,3 +145,41 @@ def test_expired_cold_attempt_yields_to_waiting_client(local_db):
     assert take() is None
     db.run("UPDATE copy_preparation_jobs SET lease_until=now()-interval '1 second' WHERE account_id=2")
     assert take()['account']==1
+
+def test_manual_empty_worker_release(local_db):
+    import time
+    from flask import Flask
+    from copy_trading.real_control import release_idle
+    local_db.run("ALTER TABLE copy_real_sessions ADD COLUMN IF NOT EXISTS terminal_hold_until timestamptz")
+    from copy_trading.admin import AdminCopyService,register_admin_copy
+    db=local_db
+    db.run("""UPDATE copy_preparation_jobs SET state='PREPARING';
+       INSERT INTO copy_real_controls(member_code,account_id,version,revision,desired) VALUES('sample',1,2,1,'STOPPED');
+       INSERT INTO copy_real_sessions(member_code,account_id,version,worker_id,instance_id,qualification_digest,expires_at)
+       VALUES('sample',1,2,'fixture','first','live',now()+interval '60 seconds');
+       INSERT INTO copy_admin_events(action,target,actor)VALUES('MT5_CONNECT','1/2','test')""")
+    def observe(**override):
+        body=dict(source='MT5_TERMINAL',financial_consistent=True,positions=[],pending_orders=[],
+            balance='0.00',equity='0',unrealized_profit='0',observed_at=time.time()-1,expires_at=time.time()+9)
+        db.run("UPDATE copy_real_observations SET payload=CAST(:data AS jsonb),received_at=now()",data=json.dumps({**body,**override}))
+    app=Flask(__name__);app.secret_key='test';app.testing=True
+    connect=lambda: type(db)(getpass.getuser(),database='postgres',unix_sock=db.test_socket)
+    register_admin_copy(app,AdminCopyService(connect,None),lambda:True)
+    client=app.test_client()
+    with client.session_transaction() as s:s['copy_admin_csrf']='test'
+    def click():
+        return client.post('/admin/api/copy-trading/connection',json=dict(action='release_zero',account=1,version=2,code='sample'),headers={'X-CSRF-Token':'test'})
+    def report():
+        return release_idle(db,'fixture',dict(member_code='sample',account_id=1,version=2,instance_id='first'))
+    for arg in [dict(balance=None),dict(equity='5'),dict(credit=3),dict(positions=[{}]),dict(pending_orders=[{}]),dict(observed_at=0)]:
+        observe(**arg)
+        assert not click().json['ok']
+    observe()
+    assert click().json['requested']
+    observe(balance='1')
+    assert not report()
+    observe()
+    assert click().json['requested']
+    assert report()
+    assert not db.run("SELECT 1 FROM copy_real_sessions")
+    assert db.run("SELECT reason FROM copy_preparation_jobs")==[['EXECUTOR_IDLE']]

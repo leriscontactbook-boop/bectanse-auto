@@ -120,9 +120,9 @@ class AdminCopyService:
                     report_current=False,open_positions=None,errors=[],positions=[],
                     settings={k:params[k] for k in ('lots','mode_risque','lot_symboles') if k in params}))
                 account_visibility(followers[-1], decoded(membership_data))
-            preparations=conn.run('SELECT member_code,state,reason,checked_at,diagnostic_code,lease_until>now() FROM copy_preparation_jobs')
+            preparations=conn.run('SELECT member_code,state,reason,checked_at,diagnostic_code,lease_until>now(),NOT EXISTS(SELECT 1 FROM copy_real_sessions s WHERE s.member_code=j.member_code AND s.expires_at>now()) FROM copy_preparation_jobs j')
             from .onboarding_server import LABELS
-            by_member={code:dict(state=state,diagnostic=diag if isinstance(diag,int) or str(diag).lstrip("-").isdigit() else None,leased=bool(leased),reason=reason,message=LABELS.get(reason,''),checked_at=checked.isoformat() if checked else None) for code,state,reason,checked,diag,leased in preparations}
+            by_member={code:dict(state=state,released=(reason=='EXECUTOR_IDLE' and not leased and detached),diagnostic=diag if isinstance(diag,int) or str(diag).lstrip("-").isdigit() else None,leased=bool(leased),reason=reason,message=LABELS.get(reason,''),checked_at=checked.isoformat() if checked else None) for code,state,reason,checked,diag,leased,detached in preparations}
             from .real_preparation import public_observation
             real_cache={(code,account,version):payload for code,account,version,payload in
                         conn.run('SELECT member_code,account_id,version,payload FROM copy_real_observations')}
@@ -495,7 +495,7 @@ def register_admin_copy(app, service, session_valid):
         if not isinstance(data,dict) or set(data)!={'code','account','version','action'}:
             raise ValueError('Demande invalide.')
         m,act=data['code'],data['action']
-        if not isinstance(m,str) or not m or len(m)>100 or act not in ('connect','disconnect') or any(type(data[k]) is not int for k in ('account','version')):
+        if not isinstance(m,str) or not m or len(m)>100 or act not in ('connect','disconnect','release_zero') or any(type(data[k]) is not int for k in ('account','version')):
             raise ValueError('Compte ou action invalide.')
         c=service.get_conn()
         try:
@@ -521,6 +521,14 @@ def register_admin_copy(app, service, session_valid):
                     FROM copy_preparation_jobs WHERE member_code=:m AND account_id=:a AND version=:v FOR UPDATE""",m=m,a=a,v=v)
                 if not jobs:raise ValueError('Aucune préparation associée à cette version.')
                 state,reason,busy,held=jobs[0]
+                if act=='release_zero':
+                    from .real_control import zero_session
+                    if active:raise ValueError('Passez le robot sur OFF avant de libérer le worker.')
+                    if busy:raise ValueError('Une connexion est en cours. Worker conservé.')
+                    binding=zero_session(c,m,a,v)
+                    if not binding:raise ValueError('Libération refusée. Vérifiez le solde, les capitaux propres, les positions, les ordres et la fraîcheur du relevé MT5.')
+                    service.event(c,'MT5_ZERO_RELEASE',f'{a}/{v}','admin-zero-'+binding)
+                    return jsonify(ok=True,action=act,account=a,requested=True)
                 if act=='connect' and reason=='TERMINAL_AUTH_FAILED':
                     raise ValueError('Authentification refusée. Vérifiez les accès avant une nouvelle tentative.')
                 if act=='connect' and state=='UNASSIGNED':raise ValueError('Compte non affecté.')

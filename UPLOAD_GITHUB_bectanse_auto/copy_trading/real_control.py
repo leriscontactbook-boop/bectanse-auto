@@ -372,6 +372,32 @@ def poll(c,worker,data):
         return result
 
 
+def zero_session(c,member,a,v):
+    """Return a binding only for a currently flat, zero-equity native session."""
+    from decimal import Decimal, InvalidOperation
+    rows=c.run("""SELECT s.instance_id,o.payload FROM copy_real_sessions s
+          JOIN copy_real_observations o USING(member_code,account_id,version)
+          JOIN copy_real_controls r USING(member_code,account_id,version)
+          WHERE s.member_code=:m AND s.account_id=:a AND s.version=:v
+          AND r.desired IN ('STOPPED','PAUSED') AND s.expires_at>clock_timestamp()
+          AND o.received_at>clock_timestamp()-interval '15 seconds'
+          AND NOT EXISTS (SELECT 1 FROM copy_real_operations op WHERE op.account_id=:a
+            AND (op.state IN ('RESERVED','UNKNOWN') OR op.updated_at>=o.received_at))""",
+          m=member,a=a,v=v)
+    if len(rows)!=1:return None
+    instance,body=rows[0];body=decoded(body)
+    now=time.time()
+    try:
+        if not (body['source']=='MT5_TERMINAL' and body['financial_consistent'] is True
+                and body['positions']==[] and body['pending_orders']==[]
+                and now-15<=body['observed_at']<=now<body['expires_at']
+                and all(Decimal(str(body[k])).is_zero() for k in ('balance','equity','unrealized_profit'))):
+            return None
+        if 'credit' in body and not Decimal(str(body['credit'])).is_zero():return None
+    except (InvalidOperation,KeyError,ValueError,TypeError):return None
+    return digest([member,a,v,instance])
+
+
 def release_idle(c,worker,data):
     member=data['member_code']
     with transaction(c,member):
@@ -385,9 +411,17 @@ def release_idle(c,worker,data):
             AND evidence->>'settings_recheck_version'=CAST(:v AS text)""",m=member,v=v):
             return False
         # The worker itself checks for unsettled ticket links before asking to detach.
-        if c.run("""SELECT action FROM copy_admin_events WHERE target=:target
-            AND action IN ('MT5_CONNECT','MT5_DISCONNECT') ORDER BY id DESC LIMIT 1""",target=f'{a}/{v}')==[['MT5_CONNECT']]:
-            return False
+        target=f'{a}/{v}'
+        requests=c.run("""SELECT action,actor,created_at>clock_timestamp()-interval '2 minutes'
+            FROM copy_admin_events WHERE target=:target
+            AND action IN ('MT5_CONNECT','MT5_DISCONNECT','MT5_ZERO_RELEASE')
+            ORDER BY id DESC LIMIT 1""",target=target)
+        if requests and requests[0][0]=='MT5_CONNECT':return False
+        if requests and requests[0][0]=='MT5_ZERO_RELEASE':
+            _,actor,recent=requests[0]
+            binding=zero_session(c,member,a,v)
+            if not recent or not binding or actor!='admin-zero-'+binding:return False
+            c.run("INSERT INTO copy_admin_events(action,target,actor) VALUES('MT5_DISCONNECT',:t,'worker-zero-verified')",t=target)
         c.run("""UPDATE copy_preparation_jobs SET state='PREPARING',reason='EXECUTOR_IDLE',
              lease_token=NULL,lease_until=NULL,lease_started_at=NULL,updated_at=NOW()
              WHERE member_code=:m AND account_id=:a AND version=:v""",m=member,a=a,v=v)

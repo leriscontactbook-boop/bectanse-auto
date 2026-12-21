@@ -129,7 +129,7 @@
       'État client':copyLabel(row),
       'Préparation serveur':preparationLabel(row),
       'Motif':confirmationLabel(row),
-      'Connexion':offline||row.lastKnown?'Dernières données connues':o.connected?'MT5 connecté':real?'Dernier relevé MT5 ancien':'Premier relevé MT5 attendu',
+      'Connexion':offline||row.lastKnown?'Dernières données connues':row.preparation?.released?'Worker libéré':o.connected?'MT5 connecté':real?'Dernier relevé MT5 ancien':'Premier relevé MT5 attendu',
       'Disponibilité de la copie':preparationLabel(row),
       'Confirmation du compte':confirmationLabel(row),
       'Demande du membre':c.desired==='ACTIVE'?'ON demandé (membre ou administrateur)':'OFF',
@@ -139,7 +139,8 @@
     const job=row.preparation||{};
     const native=real?.connected===true&&!offline&&!row.lastKnown;
     const node=$('terminal-result');
-    if(node)node.textContent=[row.account,row.server,native?'Relevé MT5 reçu, authentification validée':job.leased?'Worker affecté, attente du relevé MT5':'Connexion MT5 non vérifiée',
+    if(node&&job.released===true&&!offline&&!row.lastKnown){if($('detail-message').textContent.includes('Demande valable deux minutes'))message('Libération confirmée par le VPS.','detail-message');node.textContent=[row.account,row.server,'Worker libéré par le VPS'].join(' · ');}
+    else if(node)node.textContent=[row.account,row.server,native?'Relevé MT5 reçu, authentification validée':job.leased?'Worker affecté, attente du relevé MT5':'Connexion MT5 non vérifiée',
       native?real.account_mode:job.reason, !native&&job.diagnostic!=null?'Code natif '+job.diagnostic:''].filter(Boolean).join(' · ');
     for(const line of $('detail-fields').children){const label=line.querySelector('dt')?.textContent;if(label in values)line.querySelector('dd').textContent=values[label];}
   }
@@ -258,7 +259,7 @@
     }
     const resultLine=el('p','');resultLine.id='terminal-result';resultLine.setAttribute('role','status');
     $('detail-copy-switch').before(resultLine);syncDetailStatus(row);
-    for(const [action,label] of [['connect','Connecter MT5'],['disconnect','Déconnecter MT5']]){
+    for(const [action,label] of [['connect','Connecter MT5'],['disconnect','Déconnecter MT5'],['release_zero','Libérer le worker à capital nul']]){
       const button=el('button',label,'secondary');button.type='button';
       button.disabled=preview||busy||!row.account_id||!row.version;
       button.dataset.unavailable=(!row.account_id||!row.version)?'yes':'no';
@@ -273,7 +274,7 @@
         message(prefix+'Envoi de la commande','detail-message');
         try{
           const answer=await api('/connection',{code:target.code,account:target.account_id,version:target.version,action});
-          if(selectedCode===target.code)message(prefix+(action==='disconnect'?'Libération demandée après contrôle des positions.':answer.held?'Session réservée. Vérification du relevé MT5.':answer.preparing?'Traitement déjà attribué.':'Demande enregistrée sur le serveur.'),'detail-message');
+          if(selectedCode===target.code)message(prefix+(action==='release_zero'?'Demande valable deux minutes. Attendez la confirmation du VPS.':action==='disconnect'?'Libération demandée après contrôle des positions.':answer.held?'Session réservée. Vérification du relevé MT5.':answer.preparing?'Traitement déjà attribué.':'Demande enregistrée sur le serveur.'),'detail-message');
           await load();
         }catch(e){if(selectedCode===target.code)message(prefix+e.message,'detail-message');}
         finally{busy=false;refreshSwitch();}
