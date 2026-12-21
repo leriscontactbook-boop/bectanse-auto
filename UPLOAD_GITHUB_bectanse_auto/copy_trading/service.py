@@ -128,10 +128,14 @@ class CopyConfigurationService:
             from .onboarding_server import status as preparation_status
             from .real_preparation import public_observation
             from .client_status import status as client_status
+            observation=public_observation(conn,code,account_id,version) if current else None
+            if observation:
+                from .admin_statistics import add_history
+                add_history(conn,[dict(code=code,account_id=account_id,statistics=observation['statistics'])])
             return {"mode": "SIMULATION", "execution_enabled": False, "current": current,
                     "preparation": preparation_status(conn, code),
                     "onboarding": client_status(conn, code),
-                    "real_connection": public_observation(conn,code,account_id,version) if current else None,
+                    "real_connection": observation,
                     "pilot": member_runtime_status(runtime_status(conn, code)),
                     "accounts": [dict(zip(("id", "name", "login_masked", "server"), row)) for row in accounts]}
         finally:

@@ -1,5 +1,6 @@
 """Read-only, paginated broker journal for an administrator's selected account."""
 import re
+import json
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -33,11 +34,34 @@ def journal(conn, member, account, month, page=0, day=None):
       profit,commission,swap,fee,executed_at,is_trading_deal FROM trading_deals WHERE '''+clause+
       ' ORDER BY executed_at DESC,mt5_deal_ticket DESC LIMIT 100 OFFSET :offset',**params,offset=page*100)
     keys=('ticket','position','symbol','type','entry','volume','price','profit','commission','swap','fee','at','trading')
+    # Attribute only exact, reconciled MT5 entries. A symbol or date match
+    # cannot prove a copy, especially on accounts with personal positions.
+    from .target_followup import copy_proof
+    from .service import decoded
+    origins={}
+    if data:
+        proofs=conn.run("""SELECT o.request,o.evidence,d.mt5_deal_ticket,d.mt5_order_ticket,d.symbol,d.volume,
+                   d.deal_type,d.entry_type,d.magic_number,d.executed_at,d.reason
+            FROM trading_deals d LEFT JOIN copy_real_operations o ON o.account_id=d.trading_account_id
+              AND o.member_code=:m AND o.state='CONFIRMED' AND o.request->>'kind'='OPEN'
+              AND o.evidence#>>'{intent,broker_result,deal}'=d.mt5_deal_ticket::text
+            WHERE d.trading_account_id=:a AND d.is_trading_deal AND d.entry_type='IN'
+              AND d.mt5_deal_ticket IN (SELECT value::bigint FROM jsonb_array_elements_text(CAST(:tickets AS JSONB)))""",
+            m=member,a=int(account),tickets=json.dumps([str(row[0]) for row in data]))
+        for req,ev,*deal in proofs:
+            if req and ev:
+                proof=copy_proof(decoded(req),decoded(ev),deal[:8])
+                source=proof.get('source')
+                # Legacy source is login@server, never a master position ticket.
+                if proof['journal_verified'] and source and proof.get('source_symbol'):
+                    origins[str(deal[0])]='Copie vérifiée'
+            elif str(deal[8]) in ('0','1','2','DEAL_REASON_CLIENT','DEAL_REASON_MOBILE','DEAL_REASON_WEB'):
+                origins[str(deal[0])]='Entrée manuelle'
     def serial(v):return v.isoformat() if hasattr(v,'isoformat') else str(v) if v is not None else None
     return dict(native_inventory=bool(scope),currency=currency or '',synced_at=serial(sync),first_at=serial(coverage[0]),last_at=serial(coverage[1]),
       total_count=int(coverage[2]),filtered_count=int(count),page=page,has_more=(page+1)*100<count,
       days=[dict(day=str(d),net=float(net or 0),closed_deals=int(n)) for d,net,n in daily],
-      deals=[{k:(v if isinstance(v,bool) else serial(v)) for k,v in zip(keys,row)} for row in data])
+      deals=[dict({k:(v if isinstance(v,bool) else serial(v)) for k,v in zip(keys,row)},origin=origins.get(str(row[0]))) for row in data])
 
 
 def native_fallback(conn,member,account,month,page,day,result):

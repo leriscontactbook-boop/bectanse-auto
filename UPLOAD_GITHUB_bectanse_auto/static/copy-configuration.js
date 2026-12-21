@@ -103,7 +103,10 @@
           const line=document.createElement('p');
           const money=value=>value===null||value===undefined?'Indisponible':String(value)+' '+(stats.currency||'');
           line.textContent=(real.connected?'Compte MT5 connecté':'Données MT5 périmées')+' · Solde : '+money(stats.balance)+' · Équité : '+money(stats.equity)+' · Résultat ouvert : '+money(stats.unrealized_profit)+' · Résultat réalisé sur la période collectée : '+money(stats.realized_net_in_window);
-          runtime.append(line);
+          const history=document.createElement('p');
+          history.textContent=[['Jour','daily'],['Semaine','weekly'],['Mois','monthly'],['Historique disponible','total']]
+            .map(([label,key])=>label+' '+money(stats[key])).join(' · ');
+          runtime.append(line,history);
           const at=document.createElement('p');at.textContent='Dernière observation : '+new Date(real.observed_at*1000).toLocaleString('fr-FR');runtime.append(at);
           for(const position of real.positions||[]){const row=document.createElement('p');row.textContent=[position.symbol,position.side,position.volume!==undefined?position.volume+' lot(s)':''].filter(Boolean).join(' · ');runtime.append(row);}
         } else if (pilot?.authorized || pilot?.report) {
