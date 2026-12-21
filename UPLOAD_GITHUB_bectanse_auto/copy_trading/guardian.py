@@ -68,12 +68,26 @@ def ingest(c,data):
     c.run("""INSERT INTO copy_guardian_samples(at,payload) VALUES(:t,CAST(:p AS jsonb))
       ON CONFLICT(singleton) DO UPDATE SET at=excluded.at,payload=excluded.payload
       WHERE copy_guardian_samples.at<excluded.at""",t=stamp,p=json.dumps(clean))
-    # Claim exactly once. A lost response must never replay maintenance.
-    job=c.run("""UPDATE copy_admin_events SET action=replace(action,'PENDING','DISPATCHED')
-        WHERE id=(SELECT id FROM copy_admin_events WHERE action IN
-        ("""+PENDING+""")
+    # Bind retries to the signed worker. A missing reply is never success.
+    capable='RECEIPTS_V1' in clean['actions']
+    prefix='GUARDIAN_SENT'+hashlib.sha256(data['worker_id'].encode()).hexdigest()[:16]+'_' if capable else 'GUARDIAN_DISPATCHED_'
+    if capable:
+        for line in clean['actions']:
+            ack=re.fullmatch(r'RECEIPT ([a-f0-9]{32}) (HANDLED|REFUSED|UNCERTAIN)',line)
+            if ack:
+                c.run("""UPDATE copy_admin_events SET action=replace(action,:prefix,:result)
+                    WHERE target=:key AND starts_with(action,:prefix)""",
+                    prefix=prefix,result='GUARDIAN_'+ack[2]+'_',key=ack[1])
+    c.run("""UPDATE copy_admin_events SET action=CASE
+             WHEN starts_with(action,'GUARDIAN_PENDING_') THEN replace(action,'PENDING','EXPIRED')
+             ELSE 'GUARDIAN_UNCONFIRMED_'||split_part(action,'_',3) END
+             WHERE created_at<=NOW()-interval '6 minutes' AND
+             (starts_with(action,'GUARDIAN_PENDING_') OR action ~ '^GUARDIAN_SENT[a-f0-9]{16}_')""")
+    job=c.run("""UPDATE copy_admin_events SET action=replace(action,'GUARDIAN_PENDING_',:prefix)
+        WHERE id=(SELECT id FROM copy_admin_events WHERE (action IN
+        ("""+PENDING+""") OR (:capable AND starts_with(action,:prefix)))
         AND created_at>NOW()-interval '6 minutes' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
-        RETURNING action,target""")
+        RETURNING action,target""",prefix=prefix,capable=capable)
     return {'received':True,'job':dict(mode=job[0][0].split('_')[-1],id=job[0][1]) if job else None}
 
 def overview(c):
@@ -100,7 +114,7 @@ def wake(c,actor,ref,nonce,mode="RECOVER"):
             raise ValueError('ALREADY_REQUESTED')
         c.run("INSERT INTO copy_admin_events(action,target,actor)VALUES('GUARDIAN_REQUEST',:id,:actor)",id=key,actor=actor)
         if not ref:
-            if c.run("""SELECT 1 FROM copy_admin_events WHERE action IN ("""+PENDING+""")
+            if c.run("""SELECT 1 FROM copy_admin_events WHERE (action IN ("""+PENDING+""") OR action ~ '^GUARDIAN_SENT[a-f0-9]{16}_')
                      AND created_at>NOW()-interval '6 minutes' LIMIT 1"""):raise ValueError("BUSY")
             c.run("INSERT INTO copy_admin_events(action,target,actor)VALUES(:a,:id,:actor)",a='GUARDIAN_PENDING_'+mode,id=key,actor=actor)
             if mode!="RECOVER":return {'queued':0,'maintenance':True}

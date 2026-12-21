@@ -64,3 +64,37 @@ def test_sample_refresh_does_not_admit_a_second_cold_start(local_db):
     assert not take()
     db.run("UPDATE copy_preparation_jobs SET lease_until=now()-interval '1 second' WHERE member_code='other'")
     assert take()
+
+def test_guardian_transport_loss_and_expiry(local_db):
+    import time
+    from copy_trading.guardian import ingest
+    c=local_db
+    def send(worker='a',ack=None):
+        actions=['RECEIPTS_V1']+([ack] if ack else [])
+        return ingest(c,dict(worker_id=worker,sample=dict(at=time.time(),actions=actions)))['job']
+    def put(key):
+        c.run("INSERT INTO copy_admin_events(action,target,actor)VALUES('GUARDIAN_PENDING_RECOVER',:t,'test')",t=key)
+    key='a'*32
+    put(key)
+    expected=dict(id=key,mode='RECOVER')
+    assert send()==expected
+    assert send('b') is None
+    assert send()==expected
+    assert send(ack='RECEIPT '+key+' HANDLED') is None
+    assert c.run('SELECT action FROM copy_admin_events WHERE target=:k',k=key)==[['GUARDIAN_HANDLED_RECOVER']]
+    put('b'*32)
+    assert send()['id']=='b'*32
+    c.run("UPDATE copy_admin_events SET created_at=now()-interval '7 minutes'")
+    assert send() is None
+    assert c.run("SELECT action FROM copy_admin_events WHERE target=:k",k='b'*32)==[['GUARDIAN_UNCONFIRMED_RECOVER']]
+
+def test_guardian_concurrent_requests(local_db):
+    import time
+    from copy_trading.guardian import wake,ingest
+    db=local_db
+    wake(db,'test',0,'a'*32,mode='RESTART')
+    job=ingest(db,dict(worker_id='sample',sample=dict(at=time.time(),actions=['RECEIPTS_V1'])))['job']
+    assert job['mode']=='RESTART'
+    db.run("UPDATE copy_admin_events SET created_at=now()-interval '2 minutes'")
+    with pytest.raises(ValueError,match='BUSY'):
+        wake(db,'test',0,'b'*32,mode='RESTART')
