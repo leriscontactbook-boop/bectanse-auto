@@ -121,3 +121,26 @@ def test_quiet_disconnect_no_ambiguous_closure(local_db):
     assert db.run("SELECT due_at>now()+interval '29 minutes' FROM copy_preparation_jobs")==[[True]]
     db.run("UPDATE copy_real_controls SET desired='ACTIVE'")
     assert not _quiet_disconnect(db,job)
+
+def test_expired_cold_attempt_yields_to_waiting_client(local_db):
+    from copy_trading.onboarding_server import _claim
+    db=local_db
+    db.run("""UPDATE copy_preparation_jobs SET state='PREPARING',attempts=16,
+       due_at=now()-interval '10 hours',lease_started_at=now()-interval '3 minutes',
+       lease_token='expired',lease_until=now()-interval '1 minute';
+       INSERT INTO members VALUES ('other',true,false,'admin_trading','active');
+       INSERT INTO trading_accounts VALUES(2,'other','Test-Demo','2345','CONNECTED','0','MT5','MT5');
+       INSERT INTO trading_credentials SELECT 2,encrypted_password,nonce,auth_tag,updated_at FROM trading_credentials WHERE trading_account_id=1;
+       INSERT INTO copy_configurations(member_code,version,account_id,payload,digest) SELECT 'other',1,2,payload,'other' FROM copy_configurations WHERE member_code='sample';
+       INSERT INTO copy_preparation_jobs(member_code,version,account_id,state,due_at)
+         VALUES ('other',1,2,'PREPARING',now()-interval '2 hours');
+       INSERT INTO copy_real_controls(member_code,account_id,version,revision,desired)
+         VALUES('sample',1,2,1,'ACTIVE'),('other',2,1,1,'ACTIVE');
+       INSERT INTO copy_guardian_samples(at,payload)
+         VALUES(extract(epoch from clock_timestamp()),'{"cpu":72,"assigned":4,"idle":1,"capacity":5,"free_mb":8000}')""")
+    def take():
+        return _claim(db,None,'executor',observation_modes=(0,2),activation_queue=True)
+    assert take()['account']==2
+    assert take() is None
+    db.run("UPDATE copy_preparation_jobs SET lease_until=now()-interval '1 second' WHERE account_id=2")
+    assert take()['account']==1

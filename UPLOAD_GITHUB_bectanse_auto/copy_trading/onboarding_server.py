@@ -190,7 +190,14 @@ def _claim(conn, member_code, role, *, observation_modes=(2,), activation_queue=
               SELECT 1 FROM copy_real_controls r WHERE r.member_code=j.member_code
                 AND r.desired<>'ACTIVE' AND j.reason<>'EXECUTOR_IDLE')
               ELSE FALSE END,
-          j.due_at,j.member_code
+          -- Preserve the original priority of session and trade recovery.
+          -- A timed out first connection must yield its turn, without changing
+          -- eligibility, retry deadlines, or active preparation leases.
+          CASE WHEN :activation_queue AND j.lease_until<=statement_timestamp()
+                 AND NOT EXISTS(SELECT 1 FROM copy_real_sessions s WHERE s.member_code=j.member_code AND s.account_id=j.account_id)
+                 AND NOT EXISTS(SELECT 1 FROM copy_real_operations o WHERE o.member_code=j.member_code
+                      AND o.account_id=j.account_id AND o.state IN ('CONFIRMED','RESERVED','UNKNOWN'))
+               THEN GREATEST(j.due_at,j.lease_until) ELSE j.due_at END,j.member_code
         FOR UPDATE OF j SKIP LOCKED LIMIT 1
       )
       UPDATE copy_preparation_jobs j SET lease_token=:token,
