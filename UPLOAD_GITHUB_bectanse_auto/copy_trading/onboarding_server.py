@@ -128,9 +128,11 @@ def _claim(conn, member_code, role, *, observation_modes=(2,), activation_queue=
                  AND (g.payload->>'cpu')::numeric >= 0 AND (g.payload->>'cpu')::numeric < 95
                  AND (g.payload->>'free_mb')::int >= 2048
                  AND ((g.payload->>'capacity')::int > 0 OR (g.payload->>'idle')::int > 0)
+                 -- A newer sample does not end an outstanding cold start.
                  AND NOT EXISTS (SELECT 1 FROM copy_preparation_jobs starting
                      WHERE starting.lease_until>clock_timestamp()
-                       AND starting.lease_started_at>to_timestamp(g.at) AND NOT EXISTS (SELECT 1 FROM copy_real_sessions attached WHERE attached.member_code=starting.member_code AND attached.expires_at>clock_timestamp()))))
+                       AND starting.member_code<>j.member_code
+                       AND NOT EXISTS (SELECT 1 FROM copy_real_sessions attached WHERE attached.member_code=starting.member_code AND attached.account_id=starting.account_id AND attached.version=starting.version AND attached.expires_at>clock_timestamp()))))
           -- A hard MT5 authentication rejection must not cause an endless
           -- password retry. A new credential or explicit enqueue can resume.
           AND ((j.reason='TERMINAL_AUTH_FAILED' AND EXISTS (
