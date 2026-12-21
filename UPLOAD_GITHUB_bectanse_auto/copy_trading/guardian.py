@@ -47,6 +47,54 @@ RESOURCE_MODES = frozenset(verb+str(i) for i in range(1,16)
 GUARDIAN_MODES = RESOURCE_MODES | {'RECOVER','RESTART'}
 PENDING = ','.join("'GUARDIAN_PENDING_"+v+"'" for v in sorted(GUARDIAN_MODES))
 
+def reconcile_terminals(c, sample):
+    """Match only observed terminal paths. An expired session or missing
+    observation is never proof a terminal can be stopped."""
+    rows=sample.get('bindings')
+    if not isinstance(rows,list) or len(rows)>64:return []
+    matched=[]
+    for row in rows:
+        if (not isinstance(row,list) or len(row)!=4 or not isinstance(row[0],str)
+            or not re.fullmatch('[a-f0-9]{64}',row[0])
+            or not all(type(n) is int and 0<=n<=4294967295 for n in row[1:])
+            or not row[1] or row[3]>64 or bool(row[2])!=bool(row[3])):return []
+        matched.append(row)
+    if not matched:return []
+    from .access import copy_access
+    registry={}
+    for key,ref,member,desired,lease,managed,uncertain in c.run("""
+        SELECT encode(sha256(convert_to(a.login::text||'@'||a.server,'UTF8')),'hex'),a.id,
+           to_jsonb(m)-'params'-'historique',r.desired,j.lease_until>now(),
+           (s.expires_at>now() OR s.terminal_hold_until>now()),
+           EXISTS (SELECT 1 FROM copy_real_operations o WHERE o.account_id=a.id
+                    AND o.state IN ('RESERVED','UNKNOWN'))
+        FROM trading_accounts a LEFT JOIN members m ON m.code=a.user_id
+        LEFT JOIN copy_real_controls r ON r.account_id=a.id AND r.member_code=a.user_id
+        LEFT JOIN copy_preparation_jobs j ON j.account_id=a.id AND j.member_code=a.user_id
+        LEFT JOIN copy_real_sessions s ON s.account_id=a.id AND s.member_code=a.user_id
+        WHERE a.provider='MT5' AND a.platform='MT5' AND
+        encode(sha256(convert_to(a.login::text||'@'||a.server,'UTF8')),'hex')
+        IN (SELECT jsonb_array_elements_text(CAST(:keys AS jsonb)))""",
+        keys=json.dumps([item[0] for item in matched])):
+        valid=bool(member and copy_access(decoded(member))[0])
+        registry.setdefault(key,[]).append((ref,valid,desired,lease,managed,uncertain))
+    result=[]
+    for key,pid,worker,slot in matched:
+        candidates=registry.get(key,[])
+        reason='IDENTITY_UNKNOWN'
+        ref=None
+        if len(candidates)==1:
+            ref,valid,desired,lease,managed,uncertain=candidates[0]
+            if sum(item[0]==key for item in matched)>1:reason='DUPLICATE_REVIEW'
+            elif uncertain:reason='MANAGEMENT_REVIEW'
+            elif managed and not worker:reason='OWNER_REVIEW'
+            elif lease:reason='PREPARING'
+            elif valid and desired=='ACTIVE':reason='BOUND' if worker and managed else 'CONNECTION_REVIEW'
+            elif managed or worker:reason='PRESERVE_MANAGEMENT'
+            else:reason='NATIVE_CHECK_REQUIRED'
+        result.append(dict(ref=ref,terminal=pid,worker=worker,slot=slot,state=reason))
+    return result
+
 def ingest(c,data):
     # The existing nonce and HMAC guard runs before this function.
     from math import isfinite
@@ -65,6 +113,8 @@ def ingest(c,data):
         if not isinstance(vals,list) or len(vals)>40 or not all(isinstance(x,str) and re.fullmatch('[A-Za-z0-9_ ./-]{1,120}',x) for x in vals):
             raise ValueError('INVALID_LIST')
         clean[k]=vals
+    if 'bindings' in s:
+        clean['terminal_owners']=reconcile_terminals(c,s)
     c.run("""INSERT INTO copy_guardian_samples(at,payload) VALUES(:t,CAST(:p AS jsonb))
       ON CONFLICT(singleton) DO UPDATE SET at=excluded.at,payload=excluded.payload
       WHERE copy_guardian_samples.at<excluded.at""",t=stamp,p=json.dumps(clean))
