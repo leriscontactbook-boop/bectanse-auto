@@ -98,3 +98,26 @@ def test_guardian_concurrent_requests(local_db):
     db.run("UPDATE copy_admin_events SET created_at=now()-interval '2 minutes'")
     with pytest.raises(ValueError,match='BUSY'):
         wake(db,'test',0,'b'*32,mode='RESTART')
+
+def test_quiet_disconnect_no_ambiguous_closure(local_db):
+    from copy_trading.onboarding_server import _quiet_disconnect,complete
+    db=local_db
+    db.run("""INSERT INTO copy_real_controls(member_code,account_id,version,revision,desired) VALUES('sample',1,2,1,'STOPPED');
+       INSERT INTO copy_admin_events(action,target,actor)VALUES('MT5_DISCONNECT','1/2','test');
+       CREATE TABLE trading_deals(trading_account_id bigint,mt5_order_ticket bigint,mt5_position_id bigint,entry_type text,volume numeric);
+       INSERT INTO trading_deals VALUES(1,12,22,'IN',0.02),(1,14,22,'OUT',0.01);
+       UPDATE copy_real_observations SET payload='{"source":"MT5_TERMINAL","positions":[],"pending_orders":[]}';
+       INSERT INTO copy_real_operations(id,member_code,account_id,version,revision,instance_id,request_digest,request,state,evidence,updated_at)
+       VALUES('order','sample',1,2,1,'a','d','{"kind":"OPEN"}','CONFIRMED','{"intent":{"broker_result":{"order":12}}}',now()-interval '10 minutes');
+       UPDATE copy_preparation_jobs SET state='PREPARING',lease_until=now()+interval '60 seconds',lease_token='test'""")
+    job=dict(code='sample',account=1,version=2,token='test')
+    assert not _quiet_disconnect(db,job)
+    db.run("INSERT INTO trading_deals VALUES(1,15,22,'OUT',0.01)")
+    assert _quiet_disconnect(db,job)
+    db.run("UPDATE copy_real_operations SET state='UNKNOWN'")
+    assert not _quiet_disconnect(db,job)
+    db.run("UPDATE copy_real_operations SET state='CONFIRMED'")
+    assert complete(db,job,'CHECK_UNAVAILABLE')
+    assert db.run("SELECT due_at>now()+interval '29 minutes' FROM copy_preparation_jobs")==[[True]]
+    db.run("UPDATE copy_real_controls SET desired='ACTIVE'")
+    assert not _quiet_disconnect(db,job)

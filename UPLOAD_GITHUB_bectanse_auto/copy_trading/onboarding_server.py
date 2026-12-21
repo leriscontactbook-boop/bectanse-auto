@@ -270,7 +270,40 @@ def renew_preparation_lease(conn, binding):
       RETURNING member_code""", **binding))
 
 
+def _quiet_disconnect(conn,job):
+    # This can delay another offline check. It cannot change a session, grant
+    # a release, clear a link or provide evidence of a position closure.
+    args={k:job[k] for k in ('code','account','version')}
+    if not conn.run("""SELECT 1 FROM copy_real_controls r
+       JOIN copy_real_observations obs USING(member_code,account_id,version)
+       WHERE r.member_code=:code AND r.account_id=:account AND r.version=:version
+       AND r.desired='STOPPED' AND obs.payload->>'source'='MT5_TERMINAL'
+       AND obs.payload->'positions'='[]'::jsonb AND obs.payload->'pending_orders'='[]'::jsonb
+       AND (SELECT action FROM copy_admin_events WHERE target=concat(r.account_id,'/',r.version)
+            AND action IN ('MT5_CONNECT','MT5_DISCONNECT') ORDER BY id DESC LIMIT 1)='MT5_DISCONNECT'
+       AND NOT EXISTS (SELECT 1 FROM copy_real_operations op WHERE op.account_id=r.account_id
+           AND (op.state IN ('UNKNOWN','RESERVED') OR op.updated_at>=obs.received_at))
+       AND NOT EXISTS (SELECT 1 FROM copy_real_sessions s WHERE s.account_id=r.account_id
+           AND s.expires_at>now())
+       AND to_regclass('trading_deals') IS NOT NULL""",**args):return False
+    rows=conn.run("""SELECT op.request->>'kind',op.evidence#>>'{intent,broker_result,order}'
+       FROM copy_real_operations op WHERE op.account_id=:account AND op.state='CONFIRMED'""",account=job['account'])
+    if any(kind not in ('OPEN','MODIFY','CLOSE') for kind,_ in rows):return False
+    orders=[ticket for kind,ticket in rows if kind=='OPEN']
+    if not orders or any(not t or not t.isdigit() or not 0<int(t)<2**63 for t in orders):return False
+    deals=conn.run("""WITH bound AS (
+        SELECT DISTINCT mt5_order_ticket,mt5_position_id FROM trading_deals
+        WHERE trading_account_id=:account AND mt5_order_ticket=ANY(CAST(:orders AS bigint[]))
+        AND entry_type='IN' AND mt5_position_id>0)
+        SELECT b.mt5_order_ticket,b.mt5_position_id, bool_and(d.entry_type IS NOT NULL AND d.entry_type IN ('IN','OUT') AND d.volume IS NOT NULL AND d.volume>0) AND SUM(CASE WHEN d.entry_type='IN' THEN d.volume ELSE -d.volume END)=0 AS flat FROM bound b JOIN trading_deals d
+          ON d.trading_account_id=:account AND d.mt5_position_id=b.mt5_position_id
+        GROUP BY 1,2""",
+        account=job['account'],orders=list(map(int,orders)))
+    return all(r[2] is True for r in deals) and len(deals)==len(orders) and len({r[1] for r in deals})==len(orders) and {str(r[0]) for r in deals}==set(orders)
+
+
 def complete(conn, job, reason):
+    quiet=reason in ('TERMINAL_STOP_UNCONFIRMED','CHECK_UNAVAILABLE','NATIVE_READER_START_UNCONFIRMED') and _quiet_disconnect(conn,job)
     state='ERROR' if reason=='CHECK_UNAVAILABLE' else 'BLOCKED'
     credentials_changed='FALSE'
     if reason=='TERMINAL_AUTH_FAILED' and conn.run("SELECT to_regclass('trading_credentials')")[0][0]:
@@ -281,6 +314,11 @@ def complete(conn, job, reason):
       lease_token=NULL,lease_until=NULL,checked_at=NOW(),updated_at=NOW(),
       due_at=NOW()+CASE WHEN {credentials_changed}
           THEN INTERVAL '0 seconds'
+          WHEN :quiet AND EXISTS (SELECT 1 FROM copy_real_controls rc
+            WHERE rc.member_code=:code AND rc.account_id=:account AND rc.version=:version AND rc.desired='STOPPED')
+            AND NOT EXISTS (SELECT 1 FROM copy_real_operations op WHERE op.account_id=:account
+                            AND (op.state IN ('UNKNOWN','RESERVED') OR op.updated_at>=copy_preparation_jobs.lease_started_at))
+          THEN INTERVAL '30 minutes'
           WHEN :reason IN ('NATIVE_READER_START_UNCONFIRMED','TERMINAL_STOP_UNCONFIRMED','ACCOUNT_IDENTITY_CHANGED')
             AND attempts>=3
             AND NOT EXISTS (SELECT 1 FROM copy_real_sessions s WHERE s.account_id=:account)
@@ -291,7 +329,7 @@ def complete(conn, job, reason):
           THEN INTERVAL '15 minutes' ELSE INTERVAL '60 seconds' END
       WHERE member_code=:code AND account_id=:account AND version=:version
         AND lease_token=:token AND lease_until>NOW()
-      RETURNING member_code""",state=state,reason=reason,code=job['code'],account=job['account'],
+      RETURNING member_code""",quiet=quiet,state=state,reason=reason,code=job['code'],account=job['account'],
       version=job['version'],token=job['token']))
 
 
