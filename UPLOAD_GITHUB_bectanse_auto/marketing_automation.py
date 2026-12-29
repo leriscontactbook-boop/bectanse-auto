@@ -23,7 +23,7 @@ from flask import jsonify, redirect, render_template, request, url_for
 PARIS_TZ = ZoneInfo("Europe/Paris")
 UTC_TZ = ZoneInfo("UTC")
 BASE_URL = "https://acces.bectanse-academie.com"
-SUPPORT_URL = "https://wa.me/15056497950"
+SUPPORT_URL = "https://wa.me/33756934625"
 MEMBER_ONBOARDING_START = datetime(2026, 8, 28)
 
 

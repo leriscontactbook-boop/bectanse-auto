@@ -18,7 +18,7 @@ from flask import abort, jsonify, redirect, render_template, request, session, u
 
 
 BROKER_URL = "https://puvip.co/la-partners/fr/BectanseAcademie042026"
-SUPPORT_URL = "https://wa.me/15056497950"
+SUPPORT_URL = "https://wa.me/33756934625"
 
 # Noms actuellement publiés par PU Prime pour ses applications MetaTrader.
 # Les espaces font partie du nom du serveur et doivent donc être conservés.

@@ -33,7 +33,7 @@
   <header class="top"><div class="top-in"><div class="brand">Bectanse <span>Académie</span></div><nav>{% if not payment_overdue %}<a href="/accueil">Accueil</a><a href="/academie">Académie</a><a href="/trader-lab">Trader Lab</a><a class="active" href="/abonnement">Mon abonnement</a><a href="/dashboard">Profil</a>{% else %}<a class="active" href="/abonnement">Régulariser mon abonnement</a>{% endif %}</nav></div></header>
   <main class="shell">
     {% set payment_overdue = billing_status in ['past_due','unpaid'] %}
-    {% if restart_notice %}<div class="notice" role="alert">{{ restart_notice }} <a href="https://wa.me/15056497950">Contacter l’équipe</a></div>{% endif %}
+    {% if restart_notice %}<div class="notice" role="alert">{{ restart_notice }} <a href="https://wa.me/33756934625">Contacter l’équipe</a></div>{% endif %}
     {% if restart.ended %}
     <section class="status-card" data-billing-overdue="true" style="border:2px solid #ed742b;margin-bottom:28px">
       <div class="eyebrow">Abonnement résilié</div>
@@ -43,7 +43,7 @@
       <a class="button" href="#formules">Reprendre un abonnement</a>
       {% else %}
       <p class="intro">Ton compte fait aussi l’objet d’une suspension manuelle. Contacte l’équipe avant de payer : cette restriction doit être vérifiée pour pouvoir réactiver ton espace.</p>
-      <a class="button" href="https://wa.me/15056497950">Contacter l’équipe pour reprendre</a>
+      <a class="button" href="https://wa.me/33756934625">Contacter l’équipe pour reprendre</a>
       {% endif %}
       <p class="notice">Le paiement d’une ancienne facture ne réactive pas un abonnement résilié. Les éventuelles factures antérieures restent distinctes du nouvel abonnement.</p>
     </section>

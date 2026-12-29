@@ -8697,7 +8697,7 @@ def job_relances_quotidiennes():
             )
             markup = {"inline_keyboard": [[
                 {"text": "➕ Prolonger 30j", "url": f"{BASE_URL}/admin-panel"},
-                {"text": "💬 Contacter", "url": f"https://wa.me/15056497950"}
+                {"text": "💬 Contacter", "url": f"https://wa.me/33756934625"}
             ], [
                 {"text": "👤 Voir le profil", "url": f"{BASE_URL}/admin-panel"}
             ]]}
@@ -8714,7 +8714,7 @@ def job_relances_quotidiennes():
             )
             markup = {"inline_keyboard": [[
                 {"text": "➕ Prolonger 30j", "url": f"{BASE_URL}/admin-panel"},
-                {"text": "💬 Contacter", "url": f"https://wa.me/15056497950"}
+                {"text": "💬 Contacter", "url": f"https://wa.me/33756934625"}
             ], [
                 {"text": "👤 Voir le profil", "url": f"{BASE_URL}/admin-panel"}
             ]]}
@@ -8733,7 +8733,7 @@ def job_relances_quotidiennes():
                 {"text": "➕ Prolonger 30j", "url": f"{BASE_URL}/admin-panel"},
                 {"text": "➕ Prolonger 90j", "url": f"{BASE_URL}/admin-panel"}
             ], [
-                {"text": "💬 Contacter l’équipe", "url": f"https://wa.me/15056497950"},
+                {"text": "💬 Contacter l’équipe", "url": f"https://wa.me/33756934625"},
                 {"text": "👤 Voir profil", "url": f"{BASE_URL}/admin-panel"}
             ]]}
             send_telegram(msg, reply_markup=markup)

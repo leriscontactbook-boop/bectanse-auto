@@ -10,7 +10,7 @@
       if (host.querySelector(':scope > [data-payment-help]')) return;
       const help = document.createElement('div'); help.className = 'payment-help'; help.dataset.paymentHelp = 'true';
       const text = document.createElement('span'); text.textContent = 'Une question avant de payer ?';
-      const link = document.createElement('a'); link.href = 'https://wa.me/15056497950'; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'Parler à un agent sur WhatsApp';
+      const link = document.createElement('a'); link.href = 'https://wa.me/33756934625'; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = 'Parler à un agent sur WhatsApp';
       const note = document.createElement('small'); note.textContent = 'Échange avec l’équipe ou demande un rendez-vous.';
       help.append(text,link,note); host.append(help);
     });

@@ -132,7 +132,7 @@ def make_content(strategy, variant, stage):
         body = ['Avant de choisir, assure-toi d’avoir les réponses à tes questions.'] + body
     return {'stage':stage, 'subject':subject, 'preheader':label, 'eyebrow':'BECTANSE ACADÉMIE',
         'title':title, 'body':body, 'highlight':'Choisis uniquement si le contenu et les conditions correspondent à ton besoin.',
-        'cta':cta, 'target_url':('https://wa.me/15056497950' if strategy == 'human_support' else 'https://acces.bectanse-academie.com/offres'), 'show_support':True,
+        'cta':cta, 'target_url':('https://wa.me/33756934625' if strategy == 'human_support' else 'https://acces.bectanse-academie.com/offres'), 'show_support':True,
         'disclaimer':'Le trading comporte des risques de perte. Aucun résultat financier n’est garanti.'}
 
 
