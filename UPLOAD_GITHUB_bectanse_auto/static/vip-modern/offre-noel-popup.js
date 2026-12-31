@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const deadline = Date.parse("2026-12-25T23:59:00+01:00");
-  const sessionKey = "bectanse-noel-popup-20261225";
+  const deadline = Date.parse("2027-01-15T23:59:00+01:00");
+  const sessionKey = "bectanse-2027-popup-20270115";
   if (Date.now() >= deadline || location.hash === "#offres-noel") return;
   try { if (sessionStorage.getItem(sessionKey)) return; } catch (_) {}
 
@@ -31,14 +31,13 @@
   modal.hidden = true;
   modal.innerHTML = `<section class="noel-modal__card" role="dialog" aria-modal="true" aria-labelledby="noel-modal-title" aria-describedby="noel-modal-copy">
     <button class="noel-modal__close" type="button" aria-label="Fermer"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <p class="noel-modal__brand">Bectanse Académie</p>
-    <svg class="noel-modal__gift" aria-hidden="true" focusable="false" width="54" height="54" viewBox="0 0 48 48"><path d="M5 21h38v7H5zM8 28h32v15H8zM24 21v22M5 21h38M24 21c-11 0-15-2-15-7a5 5 0 0 1 9-3l6 10Zm0 0c11 0 15-2 15-7a5 5 0 0 0-9-3l-6 10Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <p class="noel-modal__tag">Offre de Noël</p><h2 id="noel-modal-title" class="noel-modal__title">Ton cadeau <span>t’attend.</span></h2>
+    <p class="noel-modal__brand">Bectanse Académie · 2027</p>
+    <h2 id="noel-modal-title" class="noel-modal__title">2027 commence <span>ici.</span></h2>
     <p id="noel-modal-copy" class="noel-modal__copy">Découvre l’Académie pendant un mois à 0 € d’abonnement.</p>
     <div class="noel-modal__price"><del>500 €</del><strong>0 €</strong></div>
     <div class="noel-modal__timer" aria-label="Temps restant avant la fin de l’offre"><div class="noel-modal__unit"><b data-time="days">00</b><small>jours</small></div><div class="noel-modal__unit"><b data-time="hours">00</b><small>heures</small></div><div class="noel-modal__unit"><b data-time="minutes">00</b><small>minutes</small></div><div class="noel-modal__unit"><b data-time="seconds">00</b><small>secondes</small></div></div>
-    <button class="noel-modal__cta" type="button">Découvrir mon cadeau</button>
-    <p class="noel-modal__terms">Offre jusqu’au 25 décembre à 23 h 59, heure de Paris. Accès soumis à validation et aux <a href="#offres-noel">conditions de l’offre</a>.</p>
+    <button class="noel-modal__cta" type="button">Découvrir mon accès</button>
+    <p class="noel-modal__terms">Offre jusqu’au 15 janvier à 23 h 59, heure de Paris. Accès soumis à validation et aux <a href="#offres-noel">conditions de l’offre</a>.</p>
   </section>`;
   document.body.appendChild(modal);
   const closeButton = modal.querySelector(".noel-modal__close");

@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const offerUrl = "/static/vip-modern/offre-noel.html";
+  const offerUrl = "/static/vip-modern/offre-noel.html?v=20270115-1";
   const freeAccessUrl = "/accesgratuit";
   const offerId = "vip-pricing-noel";
   const styleId = "vip-pricing-noel-style";
@@ -47,8 +47,8 @@
     if (!section) {
       section = document.createElement("section");
       section.id = offerId;
-      section.setAttribute("aria-label", "Offres de Noël Bectanse Académie");
-      section.innerHTML = `<iframe title="Offres de Noël Bectanse Académie" src="${offerUrl}" loading="eager"></iframe>`;
+      section.setAttribute("aria-label", "Offres 2027 Bectanse Académie");
+      section.innerHTML = `<iframe title="Offres 2027 Bectanse Académie" src="${offerUrl}" loading="eager"></iframe>`;
       const pricingAnchor = document.getElementById("pour-toi");
       if (pricingAnchor) pricingAnchor.insertAdjacentElement("afterend", section);
     }
